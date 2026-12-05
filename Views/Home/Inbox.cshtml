@@ -1,0 +1,73 @@
+@{
+    ViewData["Title"] = "Inbox";
+    var tasks = ViewBag.InboxTasks as IEnumerable<StudyTask> ?? Enumerable.Empty<StudyTask>();
+    var notes = ViewBag.InboxNotes as IEnumerable<StudyNote> ?? Enumerable.Empty<StudyNote>();
+    var subjects = (ViewBag.Subjects as IEnumerable<Subject> ?? Enumerable.Empty<Subject>()).ToList();
+}
+
+<h2>Inbox</h2>
+<a asp-controller="Home" asp-action="Dashboard">Back to Dashboard</a>
+
+<h3>Uncategorized Tasks</h3>
+@if (!tasks.Any())
+{
+    <p>No tasks in Inbox.</p>
+}
+else
+{
+    <ul>
+        @foreach (var task in tasks)
+        {
+            <li>
+                <strong>@task.Title</strong>
+                @if (subjects.Any())
+                {
+                    <form asp-controller="Home" asp-action="AssignSubject" method="post" style="display:inline;">
+                        @Html.AntiForgeryToken()
+                        <input type="hidden" name="itemType" value="Task" />
+                        <input type="hidden" name="itemId" value="@task.StudyTaskId" />
+                        <select name="subjectId" required>
+                            @foreach (var subject in subjects)
+                            {
+                                <option value="@subject.SubjectId">@subject.Name</option>
+                            }
+                        </select>
+                        <button type="submit">Assign</button>
+                    </form>
+                }
+            </li>
+        }
+    </ul>
+}
+
+<h3>Uncategorized Notes</h3>
+@if (!notes.Any())
+{
+    <p>No notes in Inbox.</p>
+}
+else
+{
+    <ul>
+        @foreach (var note in notes)
+        {
+            <li>
+                <strong>@note.Title</strong>
+                @if (subjects.Any())
+                {
+                    <form asp-controller="Home" asp-action="AssignSubject" method="post" style="display:inline;">
+                        @Html.AntiForgeryToken()
+                        <input type="hidden" name="itemType" value="Note" />
+                        <input type="hidden" name="itemId" value="@note.StudyNoteId" />
+                        <select name="subjectId" required>
+                            @foreach (var subject in subjects)
+                            {
+                                <option value="@subject.SubjectId">@subject.Name</option>
+                            }
+                        </select>
+                        <button type="submit">Assign</button>
+                    </form>
+                }
+            </li>
+        }
+    </ul>
+}
