@@ -94,3 +94,26 @@
         </div>
     </div>
 </div>
+
+<a asp-controller="Home" asp-action="Inbox">Open Inbox</a>
+
+<form asp-controller="Home" asp-action="QuickAdd" method="post">
+    @Html.AntiForgeryToken()
+
+    <select name="itemType">
+        <option value="Task">Task</option>
+        <option value="Note">Note</option>
+    </select>
+
+    <input type="text" name="title" placeholder="Quick add title..." required />
+
+    <select name="subjectId">
+        <option value="">Inbox (No Subject)</option>
+        @foreach (var subject in ViewBag.Subjects as IEnumerable<Subject> ?? Enumerable.Empty<Subject>())
+        {
+            <option value="@subject.SubjectId">@subject.Name</option>
+        }
+    </select>
+
+    <button type="submit">Quick Add</button>
+</form>

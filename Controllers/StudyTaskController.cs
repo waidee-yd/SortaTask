@@ -2,9 +2,11 @@
 using Microsoft.EntityFrameworkCore;
 using SortaTask.Data;
 using SortaTask.Models;
+using Microsoft.AspNetCore.Authorization;
 
 namespace SortaTask.Controllers
 {
+    [Authorize]
     public class StudyTaskController : Controller
     {
         private readonly ApplicationDbContext _context;

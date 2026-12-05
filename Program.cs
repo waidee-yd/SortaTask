@@ -1,5 +1,6 @@
 using SortaTask.Data;
 using Microsoft.EntityFrameworkCore; 
+using Microsoft.AspNetCore.Authentication.Cookies;
 
 namespace SortaTask
 {
@@ -12,6 +13,13 @@ namespace SortaTask
             // Add services to the container.
             builder.Services.AddControllersWithViews();
             builder.Services.AddSession();
+
+            builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme)
+            .AddCookie(options =>
+        {
+            options.LoginPath = "/Account/Login";
+            options.AccessDeniedPath = "/Account/Login";
+        });
 
             builder.Services.AddDbContext<ApplicationDbContext>(options => options.UseSqlServer(builder.Configuration.GetConnectionString("DefaultConnection")));
 
@@ -29,6 +37,7 @@ namespace SortaTask
             app.UseRouting();
 
             app.UseSession();
+            app.UseAuthentication();
             app.UseAuthorization();
 
             app.MapStaticAssets();
