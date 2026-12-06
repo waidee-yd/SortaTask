@@ -114,6 +114,50 @@ namespace SortaTask.Controllers
 
         [HttpPost]
         [ValidateAntiForgeryToken]
+        public async Task<IActionResult> Edit(int id, [Bind("Title,Description,DueDate,Priority,SubjectId")] StudyTask input)
+        {
+            var user = await GetCurrentUserAsync();
+
+            if (user == null)
+            {
+                return RedirectToAction("Login", "Account");
+            }
+
+            var task = await _context.StudyTasks.FirstOrDefaultAsync(t => t.StudyTaskId == id && t.UserId == user.Id);
+
+            if (task == null)
+            {
+                return NotFound();
+            }
+
+            if (input.SubjectId.HasValue)
+            {
+                var ownsSubject = await _context.Subjects.AnyAsync(subject => subject.SubjectId == input.SubjectId.Value && subject.UserId == user.Id);
+
+                if (!ownsSubject)
+                {
+                    ModelState.AddModelError(nameof(input.SubjectId), "Choose one of your own subjects.");
+                }
+            }
+
+            if (!ModelState.IsValid)
+            {
+                return View(task);
+            }
+
+            task.Title = input.Title;
+            task.Description = input.Description;
+            task.DueDate = input.DueDate;
+            task.Priority = input.Priority;
+            task.SubjectId = input.SubjectId;
+            task.IsInbox = !input.SubjectId.HasValue;
+
+            await _context.SaveChangesAsync();
+            return RedirectToAction(nameof(Index));
+        }
+
+        [HttpPost]
+        [ValidateAntiForgeryToken]
         public async Task<IActionResult> Delete(int id)
         {
             var user = await GetCurrentUserAsync();
