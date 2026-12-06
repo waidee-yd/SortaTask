@@ -388,4 +388,239 @@
             <div class="field-group">
                 <label asp-for="Description" class="field-label">Description (Optional)</label>
                 <textarea asp-for="Description" class="form-control" rows="3" placeholder="Details or notes..."></textarea>
-                <span asp-validation-for="Description" class="text-
+                <span asp-validation-for="Description" class="text-danger"></span>
+            </div>
+
+            <div class="field-group">
+                <label asp-for="DueDate" class="field-label">Due Date (Optional)</label>
+                <div class="cal-picker-wrap">
+                    <input type="hidden" asp-for="DueDate" id="dueDateInput" value="@initialDueDate" />
+                    <button type="button" class="cal-trigger" id="calTrigger">
+                        <span class="cal-trigger-text is-placeholder" id="calTriggerText">Select due date &amp; time...</span>
+                        <svg class="cal-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect>
+                            <line x1="16" y1="2" x2="16" y2="6"></line>
+                            <line x1="8" y1="2" x2="8" y2="6"></line>
+                            <line x1="3" y1="10" x2="21" y2="10"></line>
+                        </svg>
+                    </button>
+
+                    <div class="cal-popover" id="calPopover">
+                        <div class="cal-head">
+                            <span class="cal-month-label" id="calMonthLabel"></span>
+                            <div class="cal-nav-group">
+                                <button type="button" class="cal-nav-btn" id="calPrevBtn" aria-label="Previous Month">&lsaquo;</button>
+                                <button type="button" class="cal-nav-btn" id="calNextBtn" aria-label="Next Month">&rsaquo;</button>
+                            </div>
+                        </div>
+                        <div class="cal-weekdays">
+                            <span>Su</span><span>Mo</span><span>Tu</span><span>We</span><span>Th</span><span>Fr</span><span>Sa</span>
+                        </div>
+                        <div class="cal-days" id="calDays"></div>
+
+                        <div class="cal-time-row">
+                            <span class="cal-time-label">Time</span>
+                            <div class="cal-time-controls">
+                                <select id="calHour" class="cal-time-select" aria-label="Hour"></select>
+                                <span>:</span>
+                                <select id="calMinute" class="cal-time-select" aria-label="Minute"></select>
+                                <select id="calAmPm" class="cal-time-select" aria-label="AM or PM">
+                                    <option value="AM">AM</option>
+                                    <option value="PM" selected>PM</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <div class="cal-footer">
+                            <button type="button" class="cal-btn-clear" id="calClearBtn">Clear</button>
+                            <button type="button" class="cal-btn-done" id="calDoneBtn">Done</button>
+                        </div>
+                    </div>
+                </div>
+                <span asp-validation-for="DueDate" class="text-danger"></span>
+            </div>
+
+            <div class="field-group">
+                <label asp-for="Priority" class="field-label">Priority</label>
+                <select asp-for="Priority" class="form-select">
+                    <option value="Low">Low</option>
+                    <option value="Medium" selected>Medium</option>
+                    <option value="High">High</option>
+                </select>
+                <span asp-validation-for="Priority" class="text-danger"></span>
+            </div>
+
+            <div class="field-group">
+                <label asp-for="SubjectId" class="field-label">Subject ID (Optional)</label>
+                <input asp-for="SubjectId" type="number" class="form-control" placeholder="Leave blank for Inbox" />
+                <span asp-validation-for="SubjectId" class="text-danger"></span>
+            </div>
+
+            <div class="form-actions">
+                <button type="submit" class="btn-primary-nav">Create Task</button>
+                <a asp-action="Index" class="btn-secondary-nav">Cancel</a>
+            </div>
+        </form>
+    </div>
+</div>
+
+@section Scripts {
+    @{await Html.RenderPartialAsync("_ValidationScriptsPartial");}
+    <script>
+        (function () {
+            const hiddenInput = document.getElementById('dueDateInput');
+            const trigger = document.getElementById('calTrigger');
+            const triggerText = document.getElementById('calTriggerText');
+            const popover = document.getElementById('calPopover');
+            const monthLabel = document.getElementById('calMonthLabel');
+            const daysGrid = document.getElementById('calDays');
+            const prevBtn = document.getElementById('calPrevBtn');
+            const nextBtn = document.getElementById('calNextBtn');
+            const hourSelect = document.getElementById('calHour');
+            const minSelect = document.getElementById('calMinute');
+            const ampmSelect = document.getElementById('calAmPm');
+            const clearBtn = document.getElementById('calClearBtn');
+            const doneBtn = document.getElementById('calDoneBtn');
+
+            const months = [
+                'January', 'February', 'March', 'April', 'May', 'June',
+                'July', 'August', 'September', 'October', 'November', 'December'
+            ];
+
+            for (let h = 1; h <= 12; h++) {
+                const opt = document.createElement('option');
+                opt.value = h;
+                opt.textContent = String(h).padStart(2, '0');
+                if (h === 11) opt.selected = true;
+                hourSelect.appendChild(opt);
+            }
+
+            for (let m = 0; m < 60; m += 5) {
+                const opt = document.createElement('option');
+                opt.value = m;
+                opt.textContent = String(m).padStart(2, '0');
+                if (m === 55) opt.selected = true;
+                minSelect.appendChild(opt);
+            }
+
+            let selectedDate = null;
+            let viewDate = new Date();
+
+            if (hiddenInput.value) {
+                const parsed = new Date(hiddenInput.value);
+                if (!isNaN(parsed)) {
+                    selectedDate = new Date(parsed.getFullYear(), parsed.getMonth(), parsed.getDate());
+                    viewDate = new Date(selectedDate);
+                    let hrs = parsed.getHours();
+                    const ampm = hrs >= 12 ? 'PM' : 'AM';
+                    hrs = hrs % 12 || 12;
+                    hourSelect.value = hrs;
+                    minSelect.value = Math.floor(parsed.getMinutes() / 5) * 5;
+                    ampmSelect.value = ampm;
+                }
+            }
+
+            function syncValue() {
+                if (!selectedDate) {
+                    hiddenInput.value = '';
+                    triggerText.textContent = 'Select due date & time...';
+                    triggerText.classList.add('is-placeholder');
+                    return;
+                }
+                let hrs = parseInt(hourSelect.value, 10);
+                const mins = parseInt(minSelect.value, 10);
+                const ampm = ampmSelect.value;
+                if (ampm === 'PM' && hrs < 12) hrs += 12;
+                if (ampm === 'AM' && hrs === 12) hrs = 0;
+
+                const yyyy = selectedDate.getFullYear();
+                const mm = String(selectedDate.getMonth() + 1).padStart(2, '0');
+                const dd = String(selectedDate.getDate()).padStart(2, '0');
+                const hh = String(hrs).padStart(2, '0');
+                const minStr = String(mins).padStart(2, '0');
+
+                hiddenInput.value = `${yyyy}-${mm}-${dd}T${hh}:${minStr}`;
+                triggerText.textContent = `${months[selectedDate.getMonth()]} ${selectedDate.getDate()}, ${yyyy} at ${String(hourSelect.value).padStart(2, '0')}:${minStr} ${ampm}`;
+                triggerText.classList.remove('is-placeholder');
+            }
+
+            function renderCalendar() {
+                const year = viewDate.getFullYear();
+                const month = viewDate.getMonth();
+                monthLabel.textContent = `${months[month]} ${year}`;
+                daysGrid.innerHTML = '';
+
+                const firstDay = new Date(year, month, 1).getDay();
+                const daysInMonth = new Date(year, month + 1, 0).getDate();
+                const today = new Date();
+
+                for (let i = 0; i < firstDay; i++) {
+                    const empty = document.createElement('button');
+                    empty.type = 'button';
+                    empty.disabled = true;
+                    empty.className = 'cal-day is-empty';
+                    daysGrid.appendChild(empty);
+                }
+
+                for (let day = 1; day <= daysInMonth; day++) {
+                    const btn = document.createElement('button');
+                    btn.type = 'button';
+                    btn.className = 'cal-day';
+                    btn.textContent = day;
+
+                    if (day === today.getDate() && month === today.getMonth() && year === today.getFullYear()) {
+                        btn.classList.add('is-today');
+                    }
+                    if (selectedDate && day === selectedDate.getDate() && month === selectedDate.getMonth() && year === selectedDate.getFullYear()) {
+                        btn.classList.add('is-selected');
+                    }
+
+                    btn.addEventListener('click', function () {
+                        selectedDate = new Date(year, month, day);
+                        syncValue();
+                        renderCalendar();
+                    });
+                    daysGrid.appendChild(btn);
+                }
+            }
+
+            trigger.addEventListener('click', function () {
+                const isOpen = popover.classList.toggle('is-open');
+                trigger.classList.toggle('is-open', isOpen);
+            });
+
+            prevBtn.addEventListener('click', function () {
+                viewDate.setMonth(viewDate.getMonth() - 1);
+                renderCalendar();
+            });
+
+            nextBtn.addEventListener('click', function () {
+                viewDate.setMonth(viewDate.getMonth() + 1);
+                renderCalendar();
+            });
+
+            [hourSelect, minSelect, ampmSelect].forEach(el => el.addEventListener('change', syncValue));
+
+            clearBtn.addEventListener('click', function () {
+                selectedDate = null;
+                syncValue();
+                renderCalendar();
+            });
+
+            doneBtn.addEventListener('click', function () {
+                popover.classList.remove('is-open');
+                trigger.classList.remove('is-open');
+            });
+
+            document.addEventListener('click', function (e) {
+                if (!popover.contains(e.target) && !trigger.contains(e.target)) {
+                    popover.classList.remove('is-open');
+                    trigger.classList.remove('is-open');
+                }
+            });
+
+            renderCalendar();
+            syncValue();
+        })();
+    </script>
+}
