@@ -1,4 +1,6 @@
 using System.ComponentModel.DataAnnotations;
+using Microsoft.AspNetCore.Mvc.ModelBinding;
+using Microsoft.AspNetCore.Mvc.ModelBinding.Validation;
 
 namespace SortaTask.Models;
 
@@ -22,6 +24,7 @@ public class StudyNote
 
     public DateTimeOffset UpdatedAt { get; set; } = DateTimeOffset.UtcNow;
 
+    [ValidateNever]
     public User User { get; set; } = null!;
     public Subject? Subject { get; set; }
 }
