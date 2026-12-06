@@ -151,4 +151,50 @@
 
         <form asp-action="Edit" asp-route-id="@Model.StudyTaskId" method="post">
             <input type="hidden" asp-for="StudyTaskId" />
-            <div asp-validation-summary="ModelOnly"
+            <div asp-validation-summary="ModelOnly" class="text-danger mb-2"></div>
+
+            <div class="field-group">
+                <label asp-for="Title" class="field-label">Task Title</label>
+                <input asp-for="Title" class="form-control" placeholder="e.g., Finish Chapter 4 Exercises" />
+                <span asp-validation-for="Title" class="text-danger"></span>
+            </div>
+
+            <div class="field-group">
+                <label asp-for="Description" class="field-label">Description (Optional)</label>
+                <textarea asp-for="Description" class="form-control" rows="3" placeholder="Details or notes..."></textarea>
+                <span asp-validation-for="Description" class="text-danger"></span>
+            </div>
+
+            <div class="field-group">
+                <label asp-for="DueDate" class="field-label">Due Date (Optional)</label>
+                <input asp-for="DueDate" type="datetime-local" class="form-control" />
+                <span asp-validation-for="DueDate" class="text-danger"></span>
+            </div>
+
+            <div class="field-group">
+                <label asp-for="Priority" class="field-label">Priority</label>
+                <select asp-for="Priority" class="form-select">
+                    <option value="Low">Low</option>
+                    <option value="Medium">Medium</option>
+                    <option value="High">High</option>
+                </select>
+                <span asp-validation-for="Priority" class="text-danger"></span>
+            </div>
+
+            <div class="field-group">
+                <label asp-for="SubjectId" class="field-label">Subject ID (Optional)</label>
+                <input asp-for="SubjectId" type="number" class="form-control" placeholder="Leave blank for Inbox" />
+                <span asp-validation-for="SubjectId" class="text-danger"></span>
+            </div>
+
+            <div class="form-actions">
+                <button type="submit" class="btn-primary-nav">Save Changes</button>
+                <a asp-action="Index" class="btn-secondary-nav">Cancel</a>
+            </div>
+        </form>
+    </div>
+</div>
+
+@section Scripts {
+    @{await Html.RenderPartialAsync("_ValidationScriptsPartial");}
+}
