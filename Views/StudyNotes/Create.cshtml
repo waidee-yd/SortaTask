@@ -1,0 +1,178 @@
+@model SortaTask.Models.StudyNote
+
+@{
+    ViewData["Title"] = "New Study Note";
+}
+
+<style>
+    body,
+    .note-wrap {
+        font-family: 'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif;
+        color: #0f172a;
+    }
+
+    .note-wrap input,
+    .note-wrap textarea,
+    .note-wrap select,
+    .note-wrap button,
+    .note-wrap a {
+        font-family: inherit;
+        transition: border-color 0.2s ease, box-shadow 0.2s ease, background-color 0.2s ease;
+    }
+
+    .note-wrap .form-control {
+        width: 100%;
+        box-sizing: border-box;
+        padding: 0.55rem 0.75rem;
+        border: 1px solid #cbd5e1;
+        border-radius: 6px;
+        font-size: 0.95rem;
+        color: #0f172a;
+        background-color: #ffffff;
+    }
+
+    .note-wrap textarea.form-control {
+        resize: vertical;
+        line-height: 1.5;
+    }
+
+    .note-wrap .form-control:focus,
+    .note-wrap input:focus,
+    .note-wrap textarea:focus,
+    .note-wrap select:focus,
+    .note-wrap button:focus-visible,
+    .note-wrap a:focus-visible {
+        outline: none;
+        border-color: #2563eb;
+        box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.2);
+    }
+
+    .note-wrap {
+        max-width: 760px;
+        margin: 2.5rem auto;
+        padding: 1.5rem;
+    }
+
+    .note-header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        margin-bottom: 1.5rem;
+    }
+
+    .brand-title {
+        font-size: 2rem;
+        font-weight: 800;
+        letter-spacing: -0.03em;
+        margin: 0;
+        line-height: 1;
+    }
+
+    .brand-dot {
+        color: #2563eb;
+    }
+
+    .btn-secondary-nav {
+        padding: 0.5rem 0.9rem;
+        border: 1px solid #cbd5e1;
+        border-radius: 6px;
+        background: #ffffff;
+        color: #0f172a;
+        font-weight: 600;
+        text-decoration: none;
+    }
+
+    .btn-secondary-nav:hover {
+        background: #f8fafc;
+        color: #0f172a;
+    }
+
+    .btn-primary-nav {
+        padding: 0.5rem 0.9rem;
+        border: 1px solid #2563eb;
+        border-radius: 6px;
+        background: #2563eb;
+        color: #ffffff;
+        font-weight: 600;
+        cursor: pointer;
+    }
+
+    .btn-primary-nav:hover {
+        background: #1d4ed8;
+    }
+
+    .note-card {
+        border: 1px solid #d1d5db;
+        border-radius: 10px;
+        padding: 1.75rem;
+        background: #ffffff;
+    }
+
+    .note-card h2 {
+        margin-top: 0;
+        margin-bottom: 0.4rem;
+        font-size: 1.35rem;
+        font-weight: 700;
+    }
+
+    .note-sub {
+        margin: 0 0 1.25rem 0;
+        color: #475569;
+    }
+
+    .field-group {
+        margin-bottom: 1.1rem;
+    }
+
+    .field-label {
+        display: block;
+        font-weight: 600;
+        color: #0f172a;
+        margin-bottom: 0.35rem;
+    }
+
+    .form-actions {
+        display: flex;
+        gap: 0.5rem;
+        margin-top: 1.25rem;
+    }
+</style>
+
+<div class="note-wrap">
+    <div class="note-header">
+        <h1 class="brand-title">SortaTask<span class="brand-dot">.</span></h1>
+        <a asp-action="Index" class="btn-secondary-nav">Back to Notes</a>
+    </div>
+
+    <div class="note-card">
+        <h2>New Study Note</h2>
+        <p class="note-sub">Write down key concepts or lecture summaries.</p>
+
+        <form asp-action="Create" method="post">
+            <div asp-validation-summary="ModelOnly" class="text-danger mb-2"></div>
+
+            <div class="field-group">
+                <label asp-for="Title" class="field-label">Note Title</label>
+                <input asp-for="Title" class="form-control" placeholder="e.g., Week 3 Lecture Summary" />
+                <span asp-validation-for="Title" class="text-danger"></span>
+            </div>
+
+            <div class="field-group">
+                <label asp-for="Contents" class="field-label">Contents</label>
+                <textarea asp-for="Contents" class="form-control" rows="6" placeholder="Write your study notes here..."></textarea>
+                <span asp-validation-for="Contents" class="text-danger"></span>
+            </div>
+
+            <div class="field-group">
+                <label asp-for="SubjectId" class="field-label">Subject ID (Optional)</label>
+                <input asp-for="SubjectId" type="number" class="form-control" placeholder="Enter your Subject ID or leave blank" />
+                <span asp-validation-for="SubjectId" class="text-danger"></span>
+            </div>
+
+            <div class="form-actions">
+                <button type="submit" class="btn-primary-nav">Save Note</button>
+                <a asp-action="Index" class="btn-secondary-nav">Cancel</a>
+            </div>
+        </form>
+    </div>
+</div>
