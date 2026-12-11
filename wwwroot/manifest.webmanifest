@@ -1,0 +1,9 @@
+{
+  "name": "SortaTask",
+  "short_name": "SortaTask",
+  "start_url": "/offline.html",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#2563eb",
+  "description": "Study task planning with offline task access."
+}
