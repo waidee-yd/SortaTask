@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#2563eb">
+    <link rel="stylesheet" href="/offline-workspace.css">
+    <title>SortaTask Offline</title>
+</head>
+<body>
+    <div id="workspace" class="workspace">
+        <header class="topbar">
+            <a class="brand" href="#dashboard" data-tab="dashboard">SortaTask<span>.</span></a>
+            <div class="connection"><span class="connection-dot"></span><span id="sync-status" role="status">Loading your saved workspace…</span></div>
+            <button id="return-online" class="button secondary" type="button" hidden>Open online app</button>
+        </header>
+        <nav class="navigation" aria-label="Workspace" hidden>
+            <button data-tab="dashboard" type="button">Dashboard</button>
+            <button data-tab="tasks" type="button">Tasks</button>
+            <button data-tab="notes" type="button">Notes</button>
+            <button data-tab="subjects" type="button">Subjects</button>
+            <button data-tab="inbox" type="button">Inbox</button>
+        </nav>
+        <main hidden>
+            <section data-view="dashboard">
+                <div class="page-heading"><div><p class="eyebrow">YOUR STUDY SPACE</p><h1>Dashboard</h1><p class="subtitle">Your saved workspace is ready, even without a connection.</p></div></div>
+                <div class="stats">
+                    <article class="stat-card"><span>Tasks</span><strong id="task-count">0</strong></article>
+                    <article class="stat-card"><span>Notes</span><strong id="note-count">0</strong></article>
+                    <article class="stat-card"><span>Subjects</span><strong id="subject-count">0</strong></article>
+                    <article class="stat-card"><span>Changes to sync</span><strong id="pending-count">0</strong></article>
+                </div>
+                <article class="panel">
+                    <div class="panel-heading"><div><h2>Quick add</h2><p class="subtitle">Saved locally now; syncs when you reconnect.</p></div></div>
+                    <form id="quick-add-form" class="form-grid quick-form">
+                        <label>Type<select name="type"><option value="task">Task</option><option value="note">Note</option></select></label>
+                        <label class="grow">Title<input name="title" maxlength="200" required placeholder="What do you need to remember?"></label>
+                        <label>Subject<select name="subjectLocalId" data-subject-options><option value="">Inbox / no subject</option></select></label>
+                        <button class="button primary" type="submit">Add item</button>
+                    </form>
+                </article>
+                <p class="privacy-note">Offline data is stored in this browser on this device. Avoid using offline mode on a shared device.</p>
+            </section>
+
+            <section data-view="tasks" hidden>
+                <div class="page-heading"><div><p class="eyebrow">PLAN YOUR WORK</p><h1>Study tasks</h1><p class="subtitle">Create, edit, complete, and organize tasks offline.</p></div></div>
+                <article class="panel">
+                    <h2>New task</h2>
+                    <form id="new-task-form" class="form-grid">
+                        <label class="grow">Title<input name="title" maxlength="200" required></label>
+                        <label>Due date<input name="dueDate" type="datetime-local"></label>
+                        <label>Priority<select name="priority"><option>Low</option><option selected>Medium</option><option>High</option></select></label>
+                        <label>Subject<select name="subjectLocalId" data-subject-options><option value="">Inbox / no subject</option></select></label>
+                        <label class="full">Details<textarea name="description" maxlength="4000" rows="3"></textarea></label>
+                        <button class="button primary" type="submit">Save task</button>
+                    </form>
+                </article>
+                <div id="task-list" class="card-list"></div>
+            </section>
+
+            <section data-view="notes" hidden>
+                <div class="page-heading"><div><p class="eyebrow">KEEP WHAT MATTERS</p><h1>Study notes</h1><p class="subtitle">Your notes stay on this device until they can sync.</p></div></div>
+                <article class="panel">
+                    <h2>New note</h2>
+                    <form id="new-note-form" class="form-grid">
+                        <label class="grow">Title<input name="title" maxlength="200" required></label>
+                        <label>Subject<select name="subjectLocalId" data-subject-options><option value="">Inbox / no subject</option></select></label>
+                        <label class="full">Contents<textarea name="contents" maxlength="200000" rows="6" required></textarea></label>
+                        <button class="button primary" type="submit">Save note</button>
+                    </form>
+                </article>
+                <div id="note-list" class="card-list"></div>
+            </section>
+
+            <section data-view="subjects" hidden>
+                <div class="page-heading"><div><p class="eyebrow">STAY ORGANIZED</p><h1>Subjects</h1><p class="subtitle">Create or update your subject list offline.</p></div></div>
+                <article class="panel">
+                    <h2>New subject</h2>
+                    <form id="new-subject-form" class="form-grid">
+                        <label class="grow">Name<input name="name" maxlength="100" required></label>
+                        <label>Color<input name="colorTag" type="color" value="#2563eb"></label>
+                        <button class="button primary" type="submit">Save subject</button>
+                    </form>
+                </article>
+                <div id="subject-list" class="card-list"></div>
+            </section>
+
+            <section data-view="inbox" hidden>
+                <div class="page-heading"><div><p class="eyebrow">NEEDS A SUBJECT?</p><h1>Inbox</h1><p class="subtitle">Assign uncategorized tasks and notes to your subjects.</p></div></div>
+                <div id="inbox-list" class="card-list"></div>
+            </section>
+        </main>
+    </div>
+    <script src="/js/offline-workspace.js"></script>
+</body>
+</html>
