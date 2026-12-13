@@ -1,0 +1,200 @@
+@model SortaTask.Models.StudyTask
+
+@{
+    ViewData["Title"] = "Edit Study Task";
+}
+
+<style>
+    body,
+    .task-wrap {
+        font-family: 'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif;
+        color: #0f172a;
+    }
+
+    .task-wrap input,
+    .task-wrap textarea,
+    .task-wrap select,
+    .task-wrap button,
+    .task-wrap a {
+        font-family: inherit;
+        transition: border-color 0.2s ease, box-shadow 0.2s ease, background-color 0.2s ease;
+    }
+
+    .task-wrap .form-control,
+    .task-wrap .form-select {
+        width: 100%;
+        box-sizing: border-box;
+        padding: 0.55rem 0.75rem;
+        border: 1px solid #cbd5e1;
+        border-radius: 6px;
+        font-size: 0.95rem;
+        color: #0f172a;
+        background-color: #ffffff;
+    }
+
+    .task-wrap textarea.form-control {
+        resize: vertical;
+    }
+
+    .task-wrap .form-control:focus,
+    .task-wrap .form-select:focus,
+    .task-wrap input:focus,
+    .task-wrap textarea:focus,
+    .task-wrap select:focus,
+    .task-wrap button:focus-visible,
+    .task-wrap a:focus-visible {
+        outline: none;
+        border-color: #2563eb;
+        box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.2);
+    }
+
+    .task-wrap {
+        max-width: 760px;
+        margin: 2.5rem auto;
+        padding: 1.5rem;
+    }
+
+    .task-header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        margin-bottom: 1.5rem;
+    }
+
+    .brand-title {
+        font-size: 2rem;
+        font-weight: 800;
+        letter-spacing: -0.03em;
+        margin: 0;
+        line-height: 1;
+    }
+
+    .brand-dot {
+        color: #2563eb;
+    }
+
+    .btn-secondary-nav {
+        padding: 0.5rem 0.9rem;
+        border: 1px solid #cbd5e1;
+        border-radius: 6px;
+        background: #ffffff;
+        color: #0f172a;
+        font-weight: 600;
+        text-decoration: none;
+    }
+
+    .btn-secondary-nav:hover {
+        background: #f8fafc;
+        color: #0f172a;
+    }
+
+    .btn-primary-nav {
+        padding: 0.5rem 0.9rem;
+        border: 1px solid #2563eb;
+        border-radius: 6px;
+        background: #2563eb;
+        color: #ffffff;
+        font-weight: 600;
+        cursor: pointer;
+    }
+
+    .btn-primary-nav:hover {
+        background: #1d4ed8;
+    }
+
+    .task-card {
+        border: 1px solid #d1d5db;
+        border-radius: 10px;
+        padding: 1.75rem;
+        background: #ffffff;
+    }
+
+    .task-card h2 {
+        margin-top: 0;
+        margin-bottom: 0.4rem;
+        font-size: 1.35rem;
+        font-weight: 700;
+    }
+
+    .task-sub {
+        margin: 0 0 1.25rem 0;
+        color: #475569;
+    }
+
+    .field-group {
+        margin-bottom: 1.1rem;
+    }
+
+    .field-label {
+        display: block;
+        font-weight: 600;
+        color: #0f172a;
+        margin-bottom: 0.35rem;
+    }
+
+    .form-actions {
+        display: flex;
+        gap: 0.5rem;
+        margin-top: 1.25rem;
+    }
+</style>
+
+<div class="task-wrap">
+    <div class="task-header">
+        <h1 class="brand-title">SortaTask<span class="brand-dot">.</span></h1>
+        <a asp-action="Index" class="btn-secondary-nav">Back to Tasks</a>
+    </div>
+
+    <div class="task-card">
+        <h2>Edit Study Task</h2>
+        <p class="task-sub">Update your task details below.</p>
+
+        <form asp-action="Edit" asp-route-id="@Model.StudyTaskId" method="post">
+            <input type="hidden" asp-for="StudyTaskId" />
+            <div asp-validation-summary="ModelOnly" class="text-danger mb-2"></div>
+
+            <div class="field-group">
+                <label asp-for="Title" class="field-label">Task Title</label>
+                <input asp-for="Title" class="form-control" placeholder="e.g., Finish Chapter 4 Exercises" />
+                <span asp-validation-for="Title" class="text-danger"></span>
+            </div>
+
+            <div class="field-group">
+                <label asp-for="Description" class="field-label">Description (Optional)</label>
+                <textarea asp-for="Description" class="form-control" rows="3" placeholder="Details or notes..."></textarea>
+                <span asp-validation-for="Description" class="text-danger"></span>
+            </div>
+
+            <div class="field-group">
+                <label asp-for="DueDate" class="field-label">Due Date (Optional)</label>
+                <input asp-for="DueDate" type="datetime-local" class="form-control" />
+                <span asp-validation-for="DueDate" class="text-danger"></span>
+            </div>
+
+            <div class="field-group">
+                <label asp-for="Priority" class="field-label">Priority</label>
+                <select asp-for="Priority" class="form-select">
+                    <option value="Low">Low</option>
+                    <option value="Medium">Medium</option>
+                    <option value="High">High</option>
+                </select>
+                <span asp-validation-for="Priority" class="text-danger"></span>
+            </div>
+
+            <div class="field-group">
+                <label asp-for="SubjectId" class="field-label">Subject ID (Optional)</label>
+                <input asp-for="SubjectId" type="number" class="form-control" placeholder="Leave blank for Inbox" />
+                <span asp-validation-for="SubjectId" class="text-danger"></span>
+            </div>
+
+            <div class="form-actions">
+                <button type="submit" class="btn-primary-nav">Save Changes</button>
+                <a asp-action="Index" class="btn-secondary-nav">Cancel</a>
+            </div>
+        </form>
+    </div>
+</div>
+
+@section Scripts {
+    @{await Html.RenderPartialAsync("_ValidationScriptsPartial");}
+}
