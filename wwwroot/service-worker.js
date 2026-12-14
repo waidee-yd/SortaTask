@@ -1,4 +1,4 @@
-const CACHE_NAME = "sortatask-shell-v1";
+const CACHE_NAME = "sortatask-shell-v2";
 const APP_SHELL = [
     "/offline.html",
     "/offline-workspace.css",

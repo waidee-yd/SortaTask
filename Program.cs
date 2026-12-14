@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
@@ -22,6 +23,8 @@ namespace SortaTask
                 {
                     options.LoginPath = "/Account/Login";
                     options.AccessDeniedPath = "/Account/Login";
+                    options.ExpireTimeSpan = TimeSpan.FromDays(30);
+                    options.SlidingExpiration = true;
                 });
 
             builder.Services.AddDbContext<ApplicationDbContext>(options =>
@@ -50,6 +53,17 @@ namespace SortaTask
             app.UseSession();
             app.UseAuthentication();
             app.UseAuthorization();
+            app.Use(async (context, next) =>
+            {
+                if (context.Request.Path.Equals("/offline.html", StringComparison.OrdinalIgnoreCase)
+                    && context.User.Identity?.IsAuthenticated != true)
+                {
+                    await context.ChallengeAsync(CookieAuthenticationDefaults.AuthenticationScheme);
+                    return;
+                }
+
+                await next();
+            });
 
             app.MapStaticAssets();
             app.MapControllerRoute(

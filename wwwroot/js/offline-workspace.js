@@ -12,6 +12,18 @@
 
     const setStatus = message => { if (status) status.textContent = message; };
     const id = () => crypto.randomUUID();
+    const fetchWithTimeout = async (url, options = {}) => {
+        const controller = new AbortController();
+        const timeout = setTimeout(() => controller.abort(), 10000);
+        try {
+            return await fetch(url, { ...options, signal: controller.signal });
+        } catch (error) {
+            if (error.name === "AbortError") throw new Error("The server took too long to respond. Your saved offline data is still available.");
+            throw error;
+        } finally {
+            clearTimeout(timeout);
+        }
+    };
     const all = store => run(store, "readonly", objectStore => objectStore.getAll());
     const save = (store, record) => run(store, "readwrite", objectStore => objectStore.put(record));
     const remove = (store, key) => run(store, "readwrite", objectStore => objectStore.delete(key));
@@ -31,7 +43,8 @@
 
     function openDatabase() {
         return new Promise((resolve, reject) => {
-            const request = indexedDB.open(databasePrefix + userId, 2);
+            const request = indexedDB.open(databasePrefix + userId, 3);
+            let settled = false;
             request.onupgradeneeded = () => {
                 const database = request.result;
                 for (const name of ["tasks", "notes", "subjects"]) {
@@ -40,8 +53,26 @@
                     }
                 }
             };
-            request.onsuccess = () => resolve(request.result);
-            request.onerror = () => reject(request.error);
+            request.onsuccess = () => {
+                const database = request.result;
+                database.onversionchange = () => database.close();
+                if (settled) {
+                    database.close();
+                    return;
+                }
+                settled = true;
+                resolve(database);
+            };
+            request.onerror = () => {
+                if (settled) return;
+                settled = true;
+                reject(request.error || new Error("Browser storage could not be opened."));
+            };
+            request.onblocked = () => {
+                if (settled) return;
+                settled = true;
+                reject(new Error("Offline storage is locked by another SortaTask tab. Close other SortaTask tabs and reload."));
+            };
         });
     }
 
@@ -111,8 +142,8 @@
 
     async function refreshFromServer() {
         const [taskResponse, snapshotResponse] = await Promise.all([
-            fetch("/api/tasks", { credentials: "same-origin" }),
-            fetch("/api/offline/snapshot", { credentials: "same-origin" })
+            fetchWithTimeout("/api/tasks", { credentials: "same-origin" }),
+            fetchWithTimeout("/api/offline/snapshot", { credentials: "same-origin" })
         ]);
         if (!taskResponse.ok) throw new Error("Task download failed (" + taskResponse.status + ").");
         if (!snapshotResponse.ok) throw new Error("Notes and subjects download failed (" + snapshotResponse.status + ").");
@@ -127,7 +158,7 @@
     async function getToken() {
         const existing = document.querySelector('input[name="__RequestVerificationToken"]')?.value;
         if (existing) return existing;
-        const response = await fetch("/api/tasks/token", { credentials: "same-origin" });
+        const response = await fetchWithTimeout("/api/tasks/token", { credentials: "same-origin" });
         if (!response.ok) throw new Error("Could not prepare secure sync (" + response.status + ").");
         return (await response.json()).token;
     }
@@ -136,7 +167,7 @@
         for (let start = 0; start < records.length; start += 100) {
             const batch = records.slice(start, start + 100);
             const token = await getToken();
-            const response = await fetch(url, {
+            const response = await fetchWithTimeout(url, {
                 method: "POST", credentials: "same-origin",
                 headers: { "Content-Type": "application/json", "RequestVerificationToken": token },
                 body: JSON.stringify(batch.map(serialize))
@@ -419,16 +450,14 @@
             }
             return;
         }
+        setStatus("Opening saved offline data…");
         localStorage.setItem(userKey, userId);
         db = await openDatabase();
         await migrateLegacyTaskIds();
+        setStatus(navigator.onLine ? "Saved offline data is ready. Checking for updates…" : "Offline data is ready on this device.");
         if (page) {
             page.querySelector("nav").hidden = false;
             page.querySelector("main").hidden = false;
-        }
-        if (bootstrap) {
-            await refreshFromServer();
-            await sync();
         }
         if (page) {
             document.getElementById("return-online").hidden = false;

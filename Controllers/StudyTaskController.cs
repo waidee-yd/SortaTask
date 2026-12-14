@@ -1,6 +1,7 @@
 ﻿using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
+using System.Security.Claims;
 using SortaTask.Data;
 using SortaTask.Models;
 using SortaTask.Services;
@@ -21,11 +22,11 @@ namespace SortaTask.Controllers
 
         private async Task<User?> GetCurrentUserAsync()
         {
-            var username = HttpContext.Session.GetString("Username");
-            if (string.IsNullOrEmpty(username))
+            var idValue = User.FindFirstValue(ClaimTypes.NameIdentifier);
+            if (!int.TryParse(idValue, out var userId))
                 return null;
 
-            return await _context.Users.FirstOrDefaultAsync(user => user.Username == username);
+            return await _context.Users.FirstOrDefaultAsync(user => user.Id == userId);
         }
 
         public async Task<IActionResult> Index()

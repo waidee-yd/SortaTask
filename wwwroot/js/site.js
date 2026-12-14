@@ -28,9 +28,21 @@ if (logoutForm) {
             localStorage.removeItem("sortatask-offline-user");
             logoutForm.submit();
         };
+        const timeout = window.setTimeout(continueLogout, 1000);
         const request = indexedDB.deleteDatabase("sortatask-offline-" + activeUserId);
-        request.onsuccess = continueLogout;
-        request.onerror = continueLogout;
-        request.onblocked = continueLogout;
+        request.onsuccess = () => {
+            window.clearTimeout(timeout);
+            continueLogout();
+        };
+        request.onerror = () => {
+            console.error("SortaTask could not remove this account's offline data.", request.error);
+            window.clearTimeout(timeout);
+            continueLogout();
+        };
+        request.onblocked = () => {
+            console.warn("SortaTask offline data could not be removed because another tab is using it.");
+            window.clearTimeout(timeout);
+            continueLogout();
+        };
     });
 }
