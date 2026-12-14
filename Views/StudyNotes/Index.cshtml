@@ -2,241 +2,172 @@
 
 @{
     ViewData["Title"] = "Study Notes";
+    ViewData["BodyClass"] = "study-notes-page";
+
+    var notes = Model?.ToList() ?? new List<SortaTask.Models.StudyNote>();
+    var totalCount = notes.Count;
+    var activeSubjectCount = notes
+        .Where(n => n.SubjectId.HasValue)
+        .Select(n => n.SubjectId!.Value)
+        .Distinct()
+        .Count();
+    var latestNote = notes
+        .OrderByDescending(n => n.UpdatedAt)
+        .FirstOrDefault();
+    var latestDateLabel = latestNote != null
+        ? latestNote.UpdatedAt.ToLocalTime().ToString("MMM dd")
+        : "—";
 }
 
-<style>
-    body,
-    .note-wrap {
-        font-family: 'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif;
-        color: #0f172a;
-    }
+@section Styles {
+    <link rel="stylesheet" href="~/css/study-notes.css" asp-append-version="true" />
+}
 
-    .note-wrap input,
-    .note-wrap textarea,
-    .note-wrap select,
-    .note-wrap button,
-    .note-wrap a {
-        font-family: inherit;
-        transition: border-color 0.2s ease, box-shadow 0.2s ease, background-color 0.2s ease;
-    }
+<div class="notes-desk">
+    <header class="desk-header">
+        <a class="wordmark" asp-controller="Home" asp-action="Index" aria-label="SortaTask home">sorta<span>task</span><i>.</i></a>
+        <nav class="desk-nav" aria-label="Main navigation">
+            <a class="nav-link" asp-controller="StudyTask" asp-action="Index">My tasks</a>
+            <a class="nav-link" asp-controller="Subject" asp-action="Index">Subjects</a>
+            <a class="nav-link is-current" asp-controller="StudyNotes" asp-action="Index" aria-current="page">Notes</a>
+            <a class="nav-link" asp-controller="Dashboard" asp-action="Index">Dashboard</a>
+        </nav>
+        <a asp-action="Create" class="primary-cta"><span aria-hidden="true">+</span> New note</a>
+    </header>
 
-    .note-wrap input:focus,
-    .note-wrap textarea:focus,
-    .note-wrap select:focus,
-    .note-wrap button:focus-visible,
-    .note-wrap a:focus-visible {
-        outline: none;
-        border-color: #2563eb;
-        box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.2);
-    }
-
-    .note-wrap {
-        max-width: 760px;
-        margin: 2.5rem auto;
-        padding: 1.5rem;
-    }
-
-    .note-header {
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        margin-bottom: 1.5rem;
-    }
-
-    .brand-title {
-        font-size: 2rem;
-        font-weight: 800;
-        letter-spacing: -0.03em;
-        margin: 0;
-        line-height: 1;
-    }
-
-    .brand-dot {
-        color: #2563eb;
-    }
-
-    .header-actions {
-        display: flex;
-        gap: 0.5rem;
-    }
-
-    .btn-secondary-nav {
-        padding: 0.5rem 0.9rem;
-        border: 1px solid #cbd5e1;
-        border-radius: 6px;
-        background: #ffffff;
-        color: #0f172a;
-        font-weight: 600;
-        text-decoration: none;
-    }
-
-    .btn-secondary-nav:hover {
-        background: #f8fafc;
-        color: #0f172a;
-    }
-
-    .btn-primary-nav {
-        padding: 0.5rem 0.9rem;
-        border: 1px solid #2563eb;
-        border-radius: 6px;
-        background: #2563eb;
-        color: #ffffff;
-        font-weight: 600;
-        text-decoration: none;
-    }
-
-    .btn-primary-nav:hover {
-        background: #1d4ed8;
-        color: #ffffff;
-    }
-
-    .note-card {
-        border: 1px solid #d1d5db;
-        border-radius: 10px;
-        padding: 1.75rem;
-        background: #ffffff;
-    }
-
-    .note-card h2 {
-        margin-top: 0;
-        margin-bottom: 0.4rem;
-        font-size: 1.35rem;
-        font-weight: 700;
-    }
-
-    .note-sub {
-        margin: 0 0 1.25rem 0;
-        color: #475569;
-    }
-
-    .empty-box {
-        border: 1px dashed #cbd5e1;
-        border-radius: 8px;
-        padding: 1.25rem;
-        background: #f8fafc;
-        color: #475569;
-    }
-
-    .empty-box strong {
-        display: block;
-        color: #0f172a;
-        margin-bottom: 0.25rem;
-    }
-
-    .note-row {
-        display: flex;
-        align-items: flex-start;
-        justify-content: space-between;
-        gap: 1rem;
-        padding: 0.95rem 1rem;
-        border: 1px solid #cbd5e1;
-        border-radius: 8px;
-        background: #f8fafc;
-        margin-bottom: 0.65rem;
-    }
-
-    .note-title {
-        font-weight: 700;
-        color: #0f172a;
-        margin-bottom: 0.25rem;
-    }
-
-    .note-preview {
-        font-size: 0.9rem;
-        color: #475569;
-        white-space: pre-line;
-    }
-
-    .row-actions {
-        display: flex;
-        gap: 0.4rem;
-        align-items: center;
-        flex-shrink: 0;
-    }
-
-    .row-actions form {
-        margin: 0;
-    }
-
-    .btn-sm-edit {
-        padding: 0.35rem 0.7rem;
-        border: 1px solid #cbd5e1;
-        border-radius: 6px;
-        background: #ffffff;
-        color: #0f172a;
-        font-size: 0.85rem;
-        font-weight: 600;
-        text-decoration: none;
-    }
-
-    .btn-sm-edit:hover {
-        background: #f8fafc;
-        color: #0f172a;
-    }
-
-    .btn-sm-delete {
-        padding: 0.35rem 0.7rem;
-        border: 1px solid #fecaca;
-        border-radius: 6px;
-        background: #fef2f2;
-        color: #dc2626;
-        font-size: 0.85rem;
-        font-weight: 600;
-        cursor: pointer;
-    }
-
-    .btn-sm-delete:hover {
-        background: #fee2e2;
-        border-color: #fca5a5;
-    }
-
-    .btn-sm-delete:focus-visible {
-        border-color: #dc2626;
-        box-shadow: 0 0 0 3px rgba(220, 38, 38, 0.2);
-    }
-</style>
-
-<div class="note-wrap">
-    <div class="note-header">
-        <h1 class="brand-title">SortaTask<span class="brand-dot">.</span></h1>
-        <div class="header-actions">
-            <a asp-controller="Home" asp-action="Dashboard" class="btn-secondary-nav">Dashboard</a>
-            <a asp-controller="Subject" asp-action="Index" class="btn-secondary-nav">Subjects</a>
-            <a asp-controller="StudyTask" asp-action="Index" class="btn-secondary-nav">Tasks</a>
-            <a href="/offline.html" class="btn-secondary-nav">Offline workspace</a>
-            <a asp-action="Create" class="btn-primary-nav">+ New Note</a>
+    <div class="quick-headtitle">
+        <div class="headtitle-left">
+            <h1>Study Notes</h1>
+            <span class="inline-quip">Lecture notes, formulas &amp; quick drafts.</span>
         </div>
+        <p>Keep your course takeaways organized and searchable.</p>
     </div>
 
-    <div class="note-card">
-        <h2>Study Notes</h2>
-        <p class="note-sub">Review, edit, or organize your class notes.</p>
-
-        @if (!Model.Any())
-        {
-            <div class="empty-box">
-                <strong>No study notes yet</strong>
-                <span>Click + New Note above to write your first note.</span>
+    <main class="workspace-split">
+        <aside class="stats-sidebar">
+            <div class="stat-box">
+                <span class="stat-label">ALL NOTES</span>
+                <div class="stat-value-row">
+                    <strong>@totalCount</strong>
+                    <span class="stat-note">total entries</span>
+                </div>
             </div>
-        }
-        else
-        {
-            @foreach (var item in Model)
-            {
-                <div class="note-row">
-                    <div>
-                        <div class="note-title">@item.Title</div>
-                        <div class="note-preview">@item.Contents</div>
-                    </div>
+            <div class="stat-box">
+                <span class="stat-label">ACTIVE SUBJECTS</span>
+                <div class="stat-value-row">
+                    <strong>@activeSubjectCount</strong>
+                    <span class="stat-note">courses covered</span>
+                </div>
+            </div>
+            <div class="stat-box">
+                <span class="stat-label">LAST UPDATED</span>
+                <div class="stat-value-row">
+                    <strong class="stat-date-val">@latestDateLabel</strong>
+                    <span class="stat-note">latest revision</span>
+                </div>
+            </div>
+        </aside>
 
-                    <div class="row-actions">
-                        <a asp-action="Edit" asp-route-id="@item.StudyNoteId" class="btn-sm-edit">Edit</a>
-                        <form asp-action="Delete" asp-route-id="@item.StudyNoteId" method="post" onsubmit="return confirm('Delete this note?');">
-                            <button type="submit" class="btn-sm-delete">Delete</button>
-                        </form>
-                    </div>
+    <main class="workspace-split">
+        <aside class="stats-sidebar">
+            <div class="stat-box">
+                <span class="stat-label">ALL NOTES</span>
+                <div class="stat-value-row">
+                    <strong>@totalCount</strong>
+                    <span class="stat-note">total entries</span>
+                </div>
+            </div>
+            <div class="stat-box">
+                <span class="stat-label">ACTIVE SUBJECTS</span>
+                <div class="stat-value-row">
+                    <strong>@activeSubjectCount</strong>
+                    <span class="stat-note">courses covered</span>
+                </div>
+            </div>
+            <div class="stat-box">
+                <span class="stat-label">LAST UPDATED</span>
+                <div class="stat-value-row">
+                    <strong class="stat-date-val">@latestDateLabel</strong>
+                    <span class="stat-note">latest revision</span>
+                </div>
+            </div>
+        </aside>
+
+        <section class="directory-panel">
+            <div class="directory-toolbar">
+                <h2 class="directory-title">All Entries (<span id="note-result-count">@totalCount</span>)</h2>
+                <label class="search-box">
+                    <span class="search-icon"></span>
+                    <input id="note-search" type="search" placeholder="Search notes..." autocomplete="off" />
+                    <kbd>/</kbd>
+                </label>
+                <label class="filter-select">
+                    <select id="note-link-filter">
+                        <option value="all">All notes</option>
+                        <option value="linked">Linked to subject</option>
+                        <option value="general">General</option>
+                    </select>
+                </label>
+                <button class="clear-filters" id="clear-note-filters" type="button">Reset</button>
+            </div>
+
+            @if (!notes.Any())
+            {
+                <div class="empty-state">
+                    <strong>No study notes yet.</strong>
+                    <p style="color:#665649; font-size:0.84rem;">Click "+ New note" above to jot down your first lecture summary.</p>
                 </div>
             }
-        }
-    </div>
+            else
+            {
+                <div class="cards-flow-grid" id="notes-list">
+                    @foreach (var note in notes)
+                    {
+                        var hasSubject = note.Subject != null;
+                        var subjectLabel = hasSubject ? note.Subject!.Name : "General";
+                        var tagColor = hasSubject && !string.IsNullOrWhiteSpace(note.Subject!.ColorTag)
+                            ? note.Subject.ColorTag
+                            : "#c46b18";
+                        var displayDate = note.UpdatedAt.ToLocalTime().ToString("MMM dd, yyyy");
+                        var snippet = !string.IsNullOrWhiteSpace(note.Contents) && note.Contents.Length > 130
+                            ? note.Contents.Substring(0, 130) + "..."
+                            : (note.Contents ?? "");
+
+                        <article class="note-paper-card"
+                                 style="--tag-color: @tagColor; --tag-glow: @(tagColor)5c;"
+                                 data-search="@note.Title @note.Contents @subjectLabel"
+                                 data-linked="@(hasSubject ? "linked" : "general")">
+                            <div class="note-card-top">
+                                <div class="paper-tag-row">
+                                    <span class="paper-subject-tag">@subjectLabel</span>
+                                    <span class="paper-hole" aria-hidden="true"></span>
+                                </div>
+                                <h3 class="note-title">@note.Title</h3>
+                                <p class="note-preview">@snippet</p>
+                            </div>
+                            <div class="note-card-bottom">
+                                <span class="note-date">@displayDate</span>
+                                <div class="note-actions">
+                                    <a asp-action="Edit" asp-route-id="@note.StudyNoteId" class="action-link">Edit</a>
+                                    <form asp-action="Delete" asp-route-id="@note.StudyNoteId" method="post" onsubmit="return confirm('Delete this note?');">
+                                        @Html.AntiForgeryToken()
+                                        <button type="submit" class="delete-button">Delete</button>
+                                    </form>
+                                </div>
+                            </div>
+                        </article>
+                    }
+                </div>
+
+                <div class="no-results" id="note-no-results" hidden>
+                    <strong>No notes match those filters.</strong>
+                    <p style="color:#665649; font-size:0.84rem;">Try a different keyword or reset your filters.</p>
+                </div>
+            }
+        </section>
+    </main>
 </div>
+
+@section Scripts {
+    <script src="~/js/study-notes.js" asp-append-version="true"></script>
+}

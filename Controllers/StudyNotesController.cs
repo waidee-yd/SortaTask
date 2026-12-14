@@ -1,5 +1,6 @@
 ﻿using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.EntityFrameworkCore;
 using System.Security.Claims;
 using SortaTask.Data;
@@ -29,13 +30,30 @@ namespace SortaTask.Controllers
             return await _context.Users.FirstOrDefaultAsync(user => user.Id == userId);
         }
 
+        private async Task PopulateSubjectsDropDownAsync(int userId, int? selectedSubjectId = null)
+        {
+            var subjects = await _context.Subjects
+                .Where(subject => subject.UserId == userId)
+                .OrderBy(subject => subject.Name)
+                .ToListAsync();
+
+            ViewBag.Subjects = new SelectList(subjects, nameof(Subject.SubjectId), nameof(Subject.Name), selectedSubjectId);
+        }
+
         public async Task<IActionResult> Index()
         {
             var user = await GetCurrentUserAsync();
             if (user == null)
                 return RedirectToAction("Login", "Account");
 
-            var notes = await _noteService.GetNotesForUserAsync(user.Id);
+            var notes = (await _context.StudyNotes
+                .Include(note => note.Subject)
+                .Where(note => note.UserId == user.Id)
+                .ToListAsync())
+                .OrderByDescending(note => note.UpdatedAt)
+                .ThenBy(note => note.Title)
+                .ToList();
+
             return View(notes);
         }
 
@@ -44,7 +62,9 @@ namespace SortaTask.Controllers
             var user = await GetCurrentUserAsync();
             if (user == null)
                 return RedirectToAction("Login", "Account");
+            }
 
+            await PopulateSubjectsDropDownAsync(user.Id);
             return View();
         }
 
@@ -56,15 +76,42 @@ namespace SortaTask.Controllers
             if (user == null)
                 return RedirectToAction("Login", "Account");
 
-            if (!ModelState.IsValid)
-                return View(note);
+            ModelState.Remove(nameof(StudyNote.User));
+            ModelState.Remove(nameof(StudyNote.Subject));
 
-            var result = await _noteService.CreateNoteAsync(user.Id, note);
-            if (result.Status == NoteOperationStatus.InvalidSubject)
+            if (Request.Form["SubjectId"] == "__new__")
             {
-                ModelState.AddModelError(nameof(note.SubjectId), result.ErrorMessage!);
+                ModelState.Remove(nameof(StudyNote.SubjectId));
+                ModelState.AddModelError(
+                    nameof(StudyNote.SubjectId),
+                    "Click 'Save Subject' to finish creating the new subject, or pick an existing one.");
+            }
+            else if (note.SubjectId.HasValue)
+            {
+                var ownsSubject = await _context.Subjects
+                    .AnyAsync(subject => subject.SubjectId == note.SubjectId.Value && subject.UserId == user.Id);
+
+                if (!ownsSubject)
+                {
+                    ModelState.AddModelError(
+                        nameof(note.SubjectId),
+                        "Choose one of your own subjects.");
+                }
+            }
+
+            if (!ModelState.IsValid)
+            {
+                await PopulateSubjectsDropDownAsync(user.Id, note.SubjectId);
                 return View(note);
             }
+
+            var now = DateTimeOffset.UtcNow;
+            note.UserId = user.Id;
+            note.CreatedAt = now;
+            note.UpdatedAt = now;
+
+            _context.StudyNotes.Add(note);
+            await _context.SaveChangesAsync();
 
             return RedirectToAction(nameof(Index));
         }
@@ -74,11 +121,16 @@ namespace SortaTask.Controllers
             var user = await GetCurrentUserAsync();
             if (user == null)
                 return RedirectToAction("Login", "Account");
+            }
+
+            var note = await _context.StudyNotes
+                .FirstOrDefaultAsync(note => note.StudyNoteId == id && note.UserId == user.Id);
 
             var note = await _noteService.GetNoteForUserAsync(user.Id, id);
             if (note == null)
                 return NotFound();
 
+            await PopulateSubjectsDropDownAsync(user.Id, note.SubjectId);
             return View(note);
         }
 
@@ -89,13 +141,29 @@ namespace SortaTask.Controllers
             var user = await GetCurrentUserAsync();
             if (user == null)
                 return RedirectToAction("Login", "Account");
+            }
+
+            var note = await _context.StudyNotes
+                .FirstOrDefaultAsync(note => note.StudyNoteId == id && note.UserId == user.Id);
 
             var note = await _noteService.GetNoteForUserAsync(user.Id, id);
             if (note == null)
                 return NotFound();
 
-            if (!ModelState.IsValid)
-                return View(note);
+            ModelState.Remove(nameof(StudyNote.User));
+            ModelState.Remove(nameof(StudyNote.Subject));
+
+            if (Request.Form["SubjectId"] == "__new__")
+            {
+                ModelState.Remove(nameof(StudyNote.SubjectId));
+                ModelState.AddModelError(
+                    nameof(StudyNote.SubjectId),
+                    "Click 'Save Subject' to finish creating the new subject, or pick an existing one.");
+            }
+            else if (input.SubjectId.HasValue)
+            {
+                var ownsSubject = await _context.Subjects
+                    .AnyAsync(subject => subject.SubjectId == input.SubjectId.Value && subject.UserId == user.Id);
 
             var result = await _noteService.UpdateNoteAsync(user.Id, id, input);
             if (result.Status == NoteOperationStatus.NotFound)
@@ -103,10 +171,19 @@ namespace SortaTask.Controllers
 
             if (result.Status == NoteOperationStatus.InvalidSubject)
             {
-                ModelState.AddModelError(nameof(input.SubjectId), result.ErrorMessage!);
+                note.Title = input.Title;
+                note.Contents = input.Contents;
+                note.SubjectId = input.SubjectId;
+                await PopulateSubjectsDropDownAsync(user.Id, input.SubjectId);
                 return View(note);
             }
 
+            note.Title = input.Title;
+            note.Contents = input.Contents;
+            note.SubjectId = input.SubjectId;
+            note.UpdatedAt = DateTimeOffset.UtcNow;
+
+            await _context.SaveChangesAsync();
             return RedirectToAction(nameof(Index));
         }
 
@@ -117,6 +194,10 @@ namespace SortaTask.Controllers
             var user = await GetCurrentUserAsync();
             if (user == null)
                 return RedirectToAction("Login", "Account");
+            }
+
+            var note = await _context.StudyNotes
+                .FirstOrDefaultAsync(note => note.StudyNoteId == id && note.UserId == user.Id);
 
             var deleted = await _noteService.DeleteNoteAsync(user.Id, id);
             if (!deleted)

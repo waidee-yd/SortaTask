@@ -1,0 +1,100 @@
+@model SortaTask.Models.Subject
+
+@{
+    ViewData["Title"] = "Edit Subject";
+    ViewData["BodyClass"] = "subject-page";
+    var trimmedColor = Model?.ColorTag?.Trim();
+    var initialColor = !string.IsNullOrWhiteSpace(trimmedColor)
+        && System.Text.RegularExpressions.Regex.IsMatch(trimmedColor, @"^#[0-9a-fA-F]{6}$")
+        ? trimmedColor
+        : "#1e563a";
+}
+
+@section Styles {
+    <link rel="stylesheet" href="~/css/subject.css" asp-append-version="true" />
+}
+
+<div class="subject-desk">
+    <header class="desk-header">
+        <a class="wordmark" asp-controller="Home" asp-action="Index" aria-label="SortaTask home">sorta<span>task</span><i>.</i></a>
+        <nav class="desk-nav" aria-label="Main navigation">
+            <a class="nav-link" asp-controller="StudyTask" asp-action="Index">My tasks</a>
+            <a class="nav-link is-current" asp-controller="Subject" asp-action="Index">Subjects</a>
+            <a class="nav-link" asp-controller="StudyNotes" asp-action="Index">Notes</a>
+            <a class="nav-link" asp-controller="Dashboard" asp-action="Index">Dashboard</a>
+        </nav>
+        <a asp-action="Index" class="primary-cta">Back to subjects</a>
+    </header>
+
+    <div class="quick-headtitle">
+        <div class="headtitle-left">
+            <h1>Edit Subject</h1>
+            <span class="inline-quip">Update course title or cover color.</span>
+        </div>
+    </div>
+
+    <div class="form-shell">
+        <div class="form-shell-header">
+            <h2>Edit Course</h2>
+        </div>
+
+        <form asp-action="Edit" method="post" class="form-shell-body">
+            @Html.AntiForgeryToken()
+            <input type="hidden" asp-for="SubjectId" />
+            <input type="hidden" asp-for="UserId" />
+            <div asp-validation-summary="ModelOnly" class="field-error"></div>
+
+            <div class="field-group">
+                <label asp-for="Name" class="field-label">Course Name</label>
+                <input asp-for="Name" class="field-input" maxlength="100" required />
+                <span asp-validation-for="Name" class="field-error"></span>
+            </div>
+
+            <div class="field-group">
+                <label asp-for="ColorTag" class="field-label">Notebook Cover Color</label>
+                <div class="color-picker-row">
+                    <input type="color" id="subject-color-picker" value="@initialColor" class="color-swatch-input" aria-label="Pick subject color" />
+                    <input asp-for="ColorTag" id="subject-color-hex" class="field-input" maxlength="32" />
+                </div>
+                <div class="preset-swatches" aria-label="Preset cover colors">
+                    <button type="button" class="swatch-pill" style="background-color:#1e563a;" data-color="#1e563a" title="Deep Emerald"></button>
+                    <button type="button" class="swatch-pill" style="background-color:#9e3f1b;" data-color="#9e3f1b" title="Rich Terracotta"></button>
+                    <button type="button" class="swatch-pill" style="background-color:#2b6138;" data-color="#2b6138" title="Forest Moss"></button>
+                    <button type="button" class="swatch-pill" style="background-color:#99291e;" data-color="#99291e" title="Crimson Rust"></button>
+                    <button type="button" class="swatch-pill" style="background-color:#1f5959;" data-color="#1f5959" title="Deep Teal"></button>
+                    <button type="button" class="swatch-pill" style="background-color:#a65a17;" data-color="#a65a17" title="Warm Ochre"></button>
+                </div>
+                <span asp-validation-for="ColorTag" class="field-error"></span>
+            </div>
+
+            <div class="form-actions">
+                <a asp-action="Index" class="btn-secondary">Cancel</a>
+                <button type="submit" class="btn-primary-submit">Save Changes</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+    <script>
+        (() => {
+            const picker = document.getElementById("subject-color-picker");
+            const hexInput = document.getElementById("subject-color-hex");
+            const pills = document.querySelectorAll(".swatch-pill");
+            if (!picker || !hexInput) return;
+
+            picker.addEventListener("input", () => { hexInput.value = picker.value; });
+            hexInput.addEventListener("input", () => {
+                if (/^#[0-9a-fA-F]{6}$/.test(hexInput.value.trim())) picker.value = hexInput.value.trim();
+            });
+            pills.forEach((pill) => {
+                pill.addEventListener("click", () => {
+                    const c = pill.dataset.color;
+                    picker.value = c;
+                    hexInput.value = c;
+                });
+            });
+        })();
+    </script>
+}
