@@ -29,8 +29,42 @@ body {
 }
 
 .offline-sync-status {
-  color: #64748b;
-  font-size: 0.85rem;
+  align-items: center;
+  background: #fff;
+  border: 1px solid #e1e7df;
+  border-radius: 999px;
+  bottom: 1rem;
+  box-shadow: 0 6px 20px rgba(23, 36, 31, 0.1);
+  color: #53675a;
+  display: flex;
+  font-size: 0.75rem;
+  line-height: 1.35;
+  margin: 0;
+  max-width: min(440px, calc(100vw - 2rem));
+  padding: 0.58rem 0.9rem 0.58rem 0.75rem;
+  position: fixed;
+  right: 1rem;
+  width: auto;
+  z-index: 1040;
+}
+
+.offline-sync-status::before {
+  background: #82a66b;
+  border-radius: 50%;
+  content: "";
+  flex: 0 0 7px;
+  height: 7px;
+  margin-right: 0.55rem;
+}
+
+@media (max-width: 480px) {
+  .offline-sync-status {
+    bottom: 0.65rem;
+    left: 0.65rem;
+    max-width: none;
+    right: 0.65rem;
+    width: auto;
+  }
 }
 
 .form-floating > .form-control-plaintext::placeholder, .form-floating > .form-control::placeholder {

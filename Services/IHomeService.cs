@@ -10,7 +10,9 @@ namespace SortaTask.Services
     public interface IHomeService
     {
         Task<List<Subject>> GetSubjectsForUserAsync(int userId);
-        Task QuickAddAsync(int userId, string? itemType, string? title, int? subjectId);
+        Task<List<SubjectDashboardItem>> GetDashboardSubjectsAsync(int userId);
+        Task<(int TaskCount, int NoteCount)> GetContentCountsForUserAsync(int userId);
+        Task<bool> QuickAddAsync(int userId, string? itemType, string? title, int? subjectId);
         Task<InboxData> GetInboxDataAsync(int userId);
         Task AssignSubjectAsync(int userId, string? itemType, int itemId, int subjectId);
     }

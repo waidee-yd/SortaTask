@@ -1,0 +1,121 @@
+@model SortaTask.Models.SubjectWorkspaceViewModel
+
+@{
+    ViewData["Title"] = Model.Subject.Name;
+    ViewData["BodyClass"] = "subject-workspace-page study-task-page";
+    var tasks = Model.Tasks;
+    var notes = Model.Notes;
+    var color = string.IsNullOrWhiteSpace(Model.Subject.ColorTag) ? "#315d49" : Model.Subject.ColorTag;
+}
+
+@section Styles {
+    <link rel="stylesheet" href="~/css/study-task.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/subject-workspace.css" asp-append-version="true" />
+}
+
+<div class="study-desk subject-workspace" style="--subject-color: @color">
+    <header class="desk-header">
+        <a class="wordmark" asp-controller="Home" asp-action="Dashboard" aria-label="SortaTask dashboard">sorta<span>task</span><i>.</i></a>
+        <nav class="desk-nav" aria-label="Main navigation">
+            <a class="nav-link" asp-controller="Home" asp-action="Dashboard">Dashboard</a>
+            <a class="nav-link is-current" asp-controller="Subject" asp-action="Index">Subjects</a>
+            <a class="nav-link" asp-controller="StudyTask" asp-action="Index">My Tasks</a>
+            <a class="nav-link" asp-controller="StudyNotes" asp-action="Index">My Notes</a>
+        </nav>
+        <a class="new-task-button" asp-controller="StudyTask" asp-action="Create"><span aria-hidden="true">+</span> New task</a>
+    </header>
+
+    <main>
+        <section class="subject-workspace-intro">
+            <div>
+                <a class="back-link" asp-controller="Home" asp-action="Dashboard">← Dashboard</a>
+                <p class="eyebrow"><span class="eyebrow-mark"></span> SUBJECT WORKSPACE</p>
+                <h1>@Model.Subject.Name</h1>
+                <p class="intro-copy">Your tasks and notes for this subject, together.</p>
+            </div>
+            <a class="new-note-button" asp-controller="StudyNotes" asp-action="Create">+ New note</a>
+        </section>
+
+        <section class="overview-grid subject-workspace-stats" aria-label="Subject overview">
+            <div class="overview-card overview-total">
+                <span class="overview-label">ALL TASKS</span>
+                <strong>@tasks.Count</strong>
+                <span class="overview-note">in this subject</span>
+            </div>
+            <div class="overview-card">
+                <span class="overview-label">IN PROGRESS</span>
+                <strong>@tasks.Count(task => !task.IsComplete)</strong>
+                <span class="overview-note">ready for your focus</span>
+            </div>
+            <div class="overview-card">
+                <span class="overview-label">STUDY NOTES</span>
+                <strong>@notes.Count</strong>
+                <span class="overview-note">saved for this subject</span>
+            </div>
+        </section>
+
+        <div class="subject-workspace-columns">
+            <section class="task-panel workspace-list-panel" aria-labelledby="subject-tasks-title">
+                <div class="panel-heading">
+                    <div><p class="eyebrow panel-eyebrow">YOUR PLAN</p><h2 id="subject-tasks-title">Tasks</h2></div>
+                    <span class="result-count">@tasks.Count total</span>
+                </div>
+                @if (tasks.Count == 0)
+                {
+                    <div class="workspace-empty"><p>No tasks for this subject yet.</p><a asp-controller="StudyTask" asp-action="Create">Add a task →</a></div>
+                }
+                else
+                {
+                    <div class="subject-task-list">
+                        @foreach (var task in tasks)
+                        {
+                            <article class="subject-task-item @(task.IsComplete ? "is-complete" : "")">
+                                <form asp-controller="StudyTask" asp-action="ToggleComplete" asp-route-id="@task.StudyTaskId" asp-route-subjectId="@Model.Subject.SubjectId" method="post" class="complete-form">
+                                    @Html.AntiForgeryToken()
+                                    <button type="submit" class="complete-toggle" aria-label="@(task.IsComplete ? "Mark " + task.Title + " in progress" : "Mark " + task.Title + " complete")"><span aria-hidden="true">✓</span></button>
+                                </form>
+                                <div class="subject-task-content">
+                                    <h3>@task.Title</h3>
+                                    @if (!string.IsNullOrWhiteSpace(task.Description))
+                                    {
+                                        <p>@task.Description</p>
+                                    }
+                                    <span class="subject-task-meta">@(task.IsComplete ? "Completed" : "In progress") · @task.Priority priority</span>
+                                </div>
+                                <a class="action-link" asp-controller="StudyTask" asp-action="Edit" asp-route-id="@task.StudyTaskId">Edit</a>
+                            </article>
+                        }
+                    </div>
+                }
+            </section>
+
+            <section class="task-panel workspace-list-panel" aria-labelledby="subject-notes-title">
+                <div class="panel-heading">
+                    <div><p class="eyebrow panel-eyebrow">YOUR REFERENCE</p><h2 id="subject-notes-title">Notes</h2></div>
+                    <span class="result-count">@notes.Count total</span>
+                </div>
+                @if (notes.Count == 0)
+                {
+                    <div class="workspace-empty"><p>No notes for this subject yet.</p><a asp-controller="StudyNotes" asp-action="Create">Add a note →</a></div>
+                }
+                else
+                {
+                    <div class="subject-note-list">
+                        @foreach (var note in notes)
+                        {
+                            var preview = note.Contents.Length > 180 ? note.Contents.Substring(0, 180) + "…" : note.Contents;
+                            <article class="subject-note-item">
+                                <div>
+                                    <span class="subject-note-date">Updated @note.UpdatedAt.ToLocalTime().ToString("MMM d, yyyy")</span>
+                                    <h3>@note.Title</h3>
+                                    <p>@preview</p>
+                                </div>
+                                <a class="action-link" asp-controller="StudyNotes" asp-action="Edit" asp-route-id="@note.StudyNoteId">Open</a>
+                            </article>
+                        }
+                    </div>
+                }
+            </section>
+        </div>
+    </main>
+</div>

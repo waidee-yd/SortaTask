@@ -27,10 +27,10 @@
     <header class="desk-header">
         <a class="wordmark" asp-controller="Home" asp-action="Index" aria-label="SortaTask home">sorta<span>task</span><i>.</i></a>
         <nav class="desk-nav" aria-label="Main navigation">
-            <a class="nav-link" asp-controller="StudyTask" asp-action="Index">My tasks</a>
+            <a class="nav-link" asp-controller="Home" asp-action="Dashboard">Dashboard</a>
             <a class="nav-link" asp-controller="Subject" asp-action="Index">Subjects</a>
-            <a class="nav-link is-current" asp-controller="StudyNotes" asp-action="Index" aria-current="page">Notes</a>
-            <a class="nav-link" asp-controller="Dashboard" asp-action="Index">Dashboard</a>
+            <a class="nav-link" asp-controller="StudyTask" asp-action="Index">My Tasks</a>
+            <a class="nav-link is-current" asp-controller="StudyNotes" asp-action="Index" aria-current="page">My Notes</a>
         </nav>
         <a asp-action="Create" class="primary-cta"><span aria-hidden="true">+</span> New note</a>
     </header>
@@ -42,31 +42,6 @@
         </div>
         <p>Keep your course takeaways organized and searchable.</p>
     </div>
-
-    <main class="workspace-split">
-        <aside class="stats-sidebar">
-            <div class="stat-box">
-                <span class="stat-label">ALL NOTES</span>
-                <div class="stat-value-row">
-                    <strong>@totalCount</strong>
-                    <span class="stat-note">total entries</span>
-                </div>
-            </div>
-            <div class="stat-box">
-                <span class="stat-label">ACTIVE SUBJECTS</span>
-                <div class="stat-value-row">
-                    <strong>@activeSubjectCount</strong>
-                    <span class="stat-note">courses covered</span>
-                </div>
-            </div>
-            <div class="stat-box">
-                <span class="stat-label">LAST UPDATED</span>
-                <div class="stat-value-row">
-                    <strong class="stat-date-val">@latestDateLabel</strong>
-                    <span class="stat-note">latest revision</span>
-                </div>
-            </div>
-        </aside>
 
     <main class="workspace-split">
         <aside class="stats-sidebar">

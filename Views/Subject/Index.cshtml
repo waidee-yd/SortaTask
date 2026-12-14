@@ -18,10 +18,10 @@
     <header class="desk-header">
         <a class="wordmark" asp-controller="Home" asp-action="Index" aria-label="SortaTask home">sorta<span>task</span><i>.</i></a>
         <nav class="desk-nav" aria-label="Main navigation">
-            <a class="nav-link" asp-controller="StudyTask" asp-action="Index">My tasks</a>
+            <a class="nav-link" asp-controller="Home" asp-action="Dashboard">Dashboard</a>
             <a class="nav-link is-current" asp-controller="Subject" asp-action="Index" aria-current="page">Subjects</a>
-            <a class="nav-link" asp-controller="StudyNotes" asp-action="Index">Notes</a>
-            <a class="nav-link" asp-controller="Dashboard" asp-action="Index">Dashboard</a>
+            <a class="nav-link" asp-controller="StudyTask" asp-action="Index">My Tasks</a>
+            <a class="nav-link" asp-controller="StudyNotes" asp-action="Index">My Notes</a>
         </nav>
         <a asp-action="Create" class="primary-cta"><span aria-hidden="true">+</span> New subject</a>
     </header>
@@ -33,31 +33,6 @@
         </div>
         <p>Organize your classes and color tags in one place.</p>
     </div>
-
-    <main class="workspace-split">
-        <aside class="stats-sidebar">
-            <div class="stat-box">
-                <span class="stat-label">ALL SUBJECTS</span>
-                <div class="stat-value-row">
-                    <strong>@totalCount</strong>
-                    <span class="stat-note">active courses</span>
-                </div>
-            </div>
-            <div class="stat-box">
-                <span class="stat-label">COLOR CODED</span>
-                <div class="stat-value-row">
-                    <strong>@colorTaggedCount</strong>
-                    <span class="stat-note">tagged subjects</span>
-                </div>
-            </div>
-            <div class="stat-box">
-                <span class="stat-label">ENROLLED LOAD</span>
-                <div class="stat-value-row">
-                    <strong>@totalCount</strong>
-                    <span class="stat-note">this semester</span>
-                </div>
-            </div>
-        </aside>
 
     <main class="workspace-split">
         <aside class="stats-sidebar">

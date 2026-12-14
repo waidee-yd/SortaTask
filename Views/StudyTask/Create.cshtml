@@ -2,7 +2,13 @@
 
 @{
     ViewData["Title"] = "New Study Task";
+    ViewData["BodyClass"] = "study-task-form-page";
     var initialDueDate = Model?.DueDate?.ToString("yyyy-MM-ddTHH:mm") ?? "";
+}
+
+@section Styles {
+    <link rel="stylesheet" href="~/css/study-task-index.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/study-task-form.css" asp-append-version="true" />
 }
 
 <style>
@@ -367,16 +373,33 @@
 </style>
 
 <div class="task-wrap">
-    <div class="task-header">
-        <h1 class="brand-title">SortaTask<span class="brand-dot">.</span></h1>
-        <a asp-action="Index" class="btn-secondary-nav">Back to Tasks</a>
+    <header class="desk-header">
+        <a class="wordmark" asp-controller="Home" asp-action="Dashboard" aria-label="SortaTask dashboard">sorta<span>task</span><i>.</i></a>
+        <nav class="desk-nav" aria-label="Main navigation">
+            <a class="nav-link" asp-controller="Home" asp-action="Dashboard">Dashboard</a>
+            <a class="nav-link" asp-controller="Subject" asp-action="Index">Subjects</a>
+            <a class="nav-link is-current" asp-controller="StudyTask" asp-action="Index" aria-current="page">My Tasks</a>
+            <a class="nav-link" asp-controller="StudyNotes" asp-action="Index">My Notes</a>
+        </nav>
+        <a asp-action="Index" class="new-task-button">Back to tasks</a>
+    </header>
+
+    <div class="quick-headtitle">
+        <div class="headtitle-left">
+            <h1>New Task</h1>
+            <span class="inline-quip">Add a clear next step to your study plan.</span>
+        </div>
+        <p>Set a subject and due date to stay on track.</p>
     </div>
 
-    <div class="task-card">
-        <h2>New Study Task</h2>
-        <p class="task-sub">Leave Subject ID blank to send the task straight to your Inbox.</p>
+    <section class="task-card task-form-panel">
+        <div class="task-form-heading">
+            <p class="eyebrow">YOUR STUDY PLAN</p>
+            <h2>Task details</h2>
+            <p class="task-sub">Choose a subject, or leave it in your Inbox for later.</p>
+        </div>
 
-        <form asp-action="Create" method="post">
+        <form asp-action="Create" method="post" class="task-form">
             <div asp-validation-summary="ModelOnly" class="text-danger mb-2"></div>
 
             <div class="field-group">
@@ -451,17 +474,19 @@
             </div>
 
             <div class="field-group">
-                <label asp-for="SubjectId" class="field-label">Subject ID (Optional)</label>
-                <input asp-for="SubjectId" type="number" class="form-control" placeholder="Leave blank for Inbox" />
+                <label asp-for="SubjectId" class="field-label">Subject</label>
+                <select asp-for="SubjectId" asp-items="ViewBag.Subjects" class="form-select">
+                    <option value="">Inbox · No subject</option>
+                </select>
                 <span asp-validation-for="SubjectId" class="text-danger"></span>
             </div>
 
             <div class="form-actions">
-                <button type="submit" class="btn-primary-nav">Create Task</button>
+                <button type="submit" class="btn-primary-nav">Create task <span aria-hidden="true">→</span></button>
                 <a asp-action="Index" class="btn-secondary-nav">Cancel</a>
             </div>
         </form>
-    </div>
+    </section>
 </div>
 
 @section Scripts {

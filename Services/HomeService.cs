@@ -20,13 +20,37 @@ namespace SortaTask.Services
                 .ToListAsync();
         }
 
-        public async Task QuickAddAsync(int userId, string? itemType, string? title, int? subjectId)
+        public async Task<List<SubjectDashboardItem>> GetDashboardSubjectsAsync(int userId)
         {
-            if (string.IsNullOrWhiteSpace(title))
-                return;
+            return await _context.Subjects
+                .Where(subject => subject.UserId == userId)
+                .OrderBy(subject => subject.Name)
+                .Select(subject => new SubjectDashboardItem
+                {
+                    Subject = subject,
+                    TaskCount = subject.StudyTasks.Count,
+                    NoteCount = subject.StudyNotes.Count
+                })
+                .ToListAsync();
+        }
+
+        public async Task<(int TaskCount, int NoteCount)> GetContentCountsForUserAsync(int userId)
+        {
+            var taskCount = await _context.StudyTasks.CountAsync(task => task.UserId == userId);
+            var noteCount = await _context.StudyNotes.CountAsync(note => note.UserId == userId);
+            return (taskCount, noteCount);
+        }
+
+        public async Task<bool> QuickAddAsync(int userId, string? itemType, string? title, int? subjectId)
+        {
+            if (string.IsNullOrWhiteSpace(title) || title.Trim().Length > 200)
+                return false;
+
+            if (subjectId.HasValue && !await _context.Subjects
+                    .AnyAsync(subject => subject.SubjectId == subjectId.Value && subject.UserId == userId))
+                return false;
 
             var cleanTitle = title.Trim();
-
             if (string.Equals(itemType, "Note", StringComparison.OrdinalIgnoreCase))
             {
                 _context.StudyNotes.Add(new StudyNote
@@ -39,7 +63,7 @@ namespace SortaTask.Services
                     UpdatedAt = DateTimeOffset.UtcNow
                 });
             }
-            else
+            else if (string.Equals(itemType, "Task", StringComparison.OrdinalIgnoreCase))
             {
                 _context.StudyTasks.Add(new StudyTask
                 {
@@ -50,8 +74,13 @@ namespace SortaTask.Services
                     CreatedAt = DateTimeOffset.UtcNow
                 });
             }
+            else
+            {
+                return false;
+            }
 
             await _context.SaveChangesAsync();
+            return true;
         }
 
         public async Task<InboxData> GetInboxDataAsync(int userId)
