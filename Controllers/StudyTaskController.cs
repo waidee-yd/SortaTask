@@ -37,9 +37,43 @@ namespace SortaTask.Controllers
                 return RedirectToAction("Login", "Account");
             }
 
-            var tasks = await _context.StudyTasks.Where(task => task.UserId == user.Id).OrderBy(task => task.DueDate).ToListAsync();
+            var tasks = await _context.StudyTasks
+                .Include(task => task.Subject)
+                .Where(task => task.UserId == user.Id)
+                .OrderBy(task => task.IsComplete)
+                .ThenBy(task => task.DueDate)
+                .ToListAsync();
 
+            ViewBag.Subjects = await _context.Subjects
+                .Where(subject => subject.UserId == user.Id)
+                .OrderBy(subject => subject.Name)
+                .ToListAsync();
             return View(tasks);
+        }
+
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> ToggleComplete(int id)
+        {
+            var user = await GetCurrentUserAsync();
+
+            if (user == null)
+            {
+                return RedirectToAction("Login", "Account");
+            }
+
+            var task = await _context.StudyTasks
+                .FirstOrDefaultAsync(task => task.StudyTaskId == id && task.UserId == user.Id);
+
+            if (task == null)
+            {
+                return NotFound();
+            }
+
+            task.IsComplete = !task.IsComplete;
+            await _context.SaveChangesAsync();
+
+            return RedirectToAction(nameof(Index));
         }
 
         public async Task<IActionResult> Create()

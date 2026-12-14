@@ -1,261 +1,177 @@
 @model IEnumerable<SortaTask.Models.StudyTask>
 
 @{
-    ViewData["Title"] = "Study Tasks";
+    ViewData["Title"] = "Study desk";
+    ViewData["BodyClass"] = "study-task-page";
+    var tasks = Model.ToList();
+    var subjects = ViewBag.Subjects as IEnumerable<SortaTask.Models.Subject> ?? Enumerable.Empty<SortaTask.Models.Subject>();
+    var activeCount = tasks.Count(task => !task.IsComplete);
+    var completeCount = tasks.Count(task => task.IsComplete);
 }
 
-<style>
-    body,
-    .task-wrap {
-        font-family: 'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif;
-        color: #0f172a;
-    }
+@section Styles {
+    <link rel="stylesheet" href="~/css/study-task.css" asp-append-version="true" />
+}
 
-    .task-wrap input,
-    .task-wrap textarea,
-    .task-wrap select,
-    .task-wrap button,
-    .task-wrap a {
-        font-family: inherit;
-        transition: border-color 0.2s ease, box-shadow 0.2s ease, background-color 0.2s ease;
-    }
+<div class="study-desk">
+    <header class="desk-header">
+        <a class="wordmark" asp-controller="StudyTask" asp-action="Index" aria-label="SortaTask home">sorta<span>task</span><i>.</i></a>
+        <nav class="desk-nav" aria-label="Main navigation">
+            <a class="nav-link is-current" asp-controller="StudyTask" asp-action="Index" aria-current="page">My tasks</a>
+            <a class="nav-link" asp-controller="Subject" asp-action="Index">Subjects</a>
+            <a class="nav-link" asp-controller="StudyNotes" asp-action="Index">Notes</a>
+            <a class="nav-link" asp-controller="Home" asp-action="Dashboard">Dashboard</a>
+        </nav>
+        <a asp-action="Create" class="new-task-button"><span aria-hidden="true">+</span> New task</a>
+    </header>
 
-    .task-wrap input:focus,
-    .task-wrap textarea:focus,
-    .task-wrap select:focus,
-    .task-wrap button:focus-visible,
-    .task-wrap a:focus-visible {
-        outline: none;
-        border-color: #2563eb;
-        box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.2);
-    }
-
-    .task-wrap {
-        max-width: 760px;
-        margin: 2.5rem auto;
-        padding: 1.5rem;
-    }
-
-    .task-header {
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        margin-bottom: 1.5rem;
-    }
-
-    .brand-title {
-        font-size: 2rem;
-        font-weight: 800;
-        letter-spacing: -0.03em;
-        margin: 0;
-        line-height: 1;
-    }
-
-    .brand-dot {
-        color: #2563eb;
-    }
-
-    .header-actions {
-        display: flex;
-        gap: 0.5rem;
-    }
-
-    .btn-secondary-nav {
-        padding: 0.5rem 0.9rem;
-        border: 1px solid #cbd5e1;
-        border-radius: 6px;
-        background: #ffffff;
-        color: #0f172a;
-        font-weight: 600;
-        text-decoration: none;
-    }
-
-    .btn-secondary-nav:hover {
-        background: #f8fafc;
-        color: #0f172a;
-    }
-
-    .btn-primary-nav {
-        padding: 0.5rem 0.9rem;
-        border: 1px solid #2563eb;
-        border-radius: 6px;
-        background: #2563eb;
-        color: #ffffff;
-        font-weight: 600;
-        text-decoration: none;
-    }
-
-    .btn-primary-nav:hover {
-        background: #1d4ed8;
-        color: #ffffff;
-    }
-
-    .task-card {
-        border: 1px solid #d1d5db;
-        border-radius: 10px;
-        padding: 1.75rem;
-        background: #ffffff;
-    }
-
-    .task-card h2 {
-        margin-top: 0;
-        margin-bottom: 0.4rem;
-        font-size: 1.35rem;
-        font-weight: 700;
-    }
-
-    .task-sub {
-        margin: 0 0 1.25rem 0;
-        color: #475569;
-    }
-
-    .empty-box {
-        border: 1px dashed #cbd5e1;
-        border-radius: 8px;
-        padding: 1.25rem;
-        background: #f8fafc;
-        color: #475569;
-    }
-
-    .empty-box strong {
-        display: block;
-        color: #0f172a;
-        margin-bottom: 0.25rem;
-    }
-
-    .task-row {
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        gap: 1rem;
-        padding: 0.95rem 1rem;
-        border: 1px solid #cbd5e1;
-        border-radius: 8px;
-        background: #f8fafc;
-        margin-bottom: 0.65rem;
-    }
-
-    .task-title {
-        font-weight: 700;
-        color: #0f172a;
-        margin-bottom: 0.2rem;
-    }
-
-    .task-meta {
-        font-size: 0.875rem;
-        color: #475569;
-    }
-
-    .badge-pill {
-        display: inline-block;
-        padding: 0.15rem 0.5rem;
-        border-radius: 4px;
-        font-size: 0.75rem;
-        font-weight: 600;
-        background: #e2e8f0;
-        color: #0f172a;
-        margin-right: 0.4rem;
-    }
-
-    .row-actions {
-        display: flex;
-        gap: 0.4rem;
-        align-items: center;
-    }
-
-    .row-actions form {
-        margin: 0;
-    }
-
-    .btn-sm-edit {
-        padding: 0.35rem 0.7rem;
-        border: 1px solid #cbd5e1;
-        border-radius: 6px;
-        background: #ffffff;
-        color: #0f172a;
-        font-size: 0.85rem;
-        font-weight: 600;
-        text-decoration: none;
-    }
-
-    .btn-sm-edit:hover {
-        background: #f8fafc;
-        color: #0f172a;
-    }
-
-    .btn-sm-delete {
-        padding: 0.35rem 0.7rem;
-        border: 1px solid #fecaca;
-        border-radius: 6px;
-        background: #fef2f2;
-        color: #dc2626;
-        font-size: 0.85rem;
-        font-weight: 600;
-        cursor: pointer;
-    }
-
-    .btn-sm-delete:hover {
-        background: #fee2e2;
-        border-color: #fca5a5;
-    }
-
-    .btn-sm-delete:focus-visible {
-        border-color: #dc2626;
-        box-shadow: 0 0 0 3px rgba(220, 38, 38, 0.2);
-    }
-</style>
-
-<div class="task-wrap">
-    <div class="task-header">
-        <h1 class="brand-title">SortaTask<span class="brand-dot">.</span></h1>
-        <div class="header-actions">
-            <a asp-controller="Home" asp-action="Dashboard" class="btn-secondary-nav">Dashboard</a>
-            <a asp-controller="Subject" asp-action="Index" class="btn-secondary-nav">Subjects</a>
-            <a asp-controller="StudyNotes" asp-action="Index" class="btn-secondary-nav">Notes</a>
-            <a href="/offline.html" class="btn-secondary-nav">Offline workspace</a>
-            <a asp-action="Create" class="btn-primary-nav">+ New Task</a>
-        </div>
-    </div>
-
-    <div class="task-card">
-        <h2>Study Tasks</h2>
-        <p class="task-sub">Manage your upcoming assignments and study goals.</p>
-
-        @if (!Model.Any())
-        {
-            <div class="empty-box">
-                <strong>No study tasks yet</strong>
-                <span>Click + New Task above to add your first task.</span>
+    <main>
+        <section class="desk-intro" aria-labelledby="desk-title">
+            <div>
+                <p class="eyebrow"><span class="eyebrow-mark"></span> YOUR PERSONAL STUDY SPACE</p>
+                <h1 id="desk-title">Make room for <em>deep work.</em></h1>
+                <p class="intro-copy">A clear view of what matters next, one study session at a time.</p>
             </div>
-        }
-        else
-        {
-            @foreach (var item in Model)
-            {
-                <div class="task-row">
-                    <div>
-                        <div class="task-title">@item.Title</div>
-                        <div class="task-meta">
-                            <span class="badge-pill">@item.Priority</span>
-                            @if (item.DueDate.HasValue)
-                            {
-                                <span>Due: @item.DueDate.Value.ToString("MMM dd, yyyy")</span>
-                            }
-                            @if (!string.IsNullOrWhiteSpace(item.Description))
-                            {
-                                <span> &bull; @item.Description</span>
-                            }
-                        </div>
-                    </div>
+            <div class="date-stamp">
+                <span class="date-icon" aria-hidden="true">01</span>
+                <span>STAY ON TRACK<br /><strong>YOUR PACE, YOUR PLAN</strong></span>
+            </div>
+        </section>
 
-                    <div class="row-actions">
-                        <a asp-action="Edit" asp-route-id="@item.StudyTaskId" class="btn-sm-edit">Edit</a>
-                        <form asp-action="Delete" asp-route-id="@item.StudyTaskId" method="post" onsubmit="return confirm('Delete this task?');">
-                            <button type="submit" class="btn-sm-delete">Delete</button>
-                        </form>
-                    </div>
+        <section class="overview-grid" aria-label="Task overview">
+            <div class="overview-card overview-total">
+                <span class="overview-label">ALL TASKS</span>
+                <strong>@tasks.Count</strong>
+                <span class="overview-note">in your study queue</span>
+                <span class="card-orbit orbit-one"></span><span class="card-orbit orbit-two"></span>
+            </div>
+            <div class="overview-card">
+                <span class="overview-label">IN PROGRESS</span>
+                <strong>@activeCount</strong>
+                <span class="overview-note">ready for your focus</span>
+                <span class="overview-symbol" aria-hidden="true">↗</span>
+            </div>
+            <div class="overview-card">
+                <span class="overview-label">COMPLETED</span>
+                <strong>@completeCount</strong>
+                <span class="overview-note">small wins add up</span>
+                <span class="overview-symbol completed-symbol" aria-hidden="true">✓</span>
+            </div>
+        </section>
+
+        <section class="task-panel" aria-labelledby="tasks-heading">
+            <div class="panel-heading">
+                <div><p class="eyebrow panel-eyebrow">THE PLAN</p><h2 id="tasks-heading">Your task board</h2></div>
+                <span class="result-count" id="task-result-count" aria-live="polite">@tasks.Count task@(tasks.Count == 1 ? "" : "s")</span>
+            </div>
+            <div class="filter-bar" role="search" aria-label="Search and filter tasks">
+                <label class="search-box">
+                    <span class="search-icon" aria-hidden="true"></span>
+                    <span class="visually-hidden">Search tasks</span>
+                    <input id="task-search" type="search" placeholder="Search your tasks..." autocomplete="off" />
+                    <kbd>/</kbd>
+                </label>
+                <label class="filter-select">
+                    <span class="visually-hidden">Filter by subject</span>
+                    <select id="subject-filter">
+                        <option value="all">All subjects</option>
+                        <option value="inbox">Inbox</option>
+                        @foreach (var subject in subjects)
+                        {
+                            <option value="@subject.SubjectId">@subject.Name</option>
+                        }
+                    </select>
+                </label>
+                <label class="filter-select">
+                    <span class="visually-hidden">Filter by priority</span>
+                    <select id="priority-filter">
+                        <option value="all">Any priority</option>
+                        <option value="high">High priority</option>
+                        <option value="medium">Medium priority</option>
+                        <option value="low">Low priority</option>
+                    </select>
+                </label>
+                <label class="filter-select">
+                    <span class="visually-hidden">Filter by status</span>
+                    <select id="status-filter">
+                        <option value="all">Any status</option>
+                        <option value="active">In progress</option>
+                        <option value="complete">Completed</option>
+                    </select>
+                </label>
+                <button class="clear-filters" id="clear-filters" type="button">Reset</button>
+            </div>
+
+            @if (tasks.Count == 0)
+            {
+                <div class="empty-state">
+                    <span class="empty-illustration" aria-hidden="true">+</span>
+                    <h3>Your next big thing starts here.</h3>
+                    <p>Add a task, give it a subject, and make a little progress every day.</p>
+                    <a asp-action="Create" class="empty-cta">Create your first task <span aria-hidden="true">-&gt;</span></a>
                 </div>
             }
-        }
-    </div>
+            else
+            {
+                <div class="task-list" id="task-list">
+                    @foreach (var item in tasks)
+                    {
+                        var subjectName = item.Subject?.Name ?? "Inbox";
+                        var priority = item.Priority.ToString().ToLowerInvariant();
+                        <article class="task-item @(item.IsComplete ? "is-complete" : "")"
+                                 data-search="@($"{item.Title} {item.Description} {subjectName}")"
+                                 data-subject="@(item.SubjectId?.ToString() ?? "inbox")"
+                                 data-priority="@priority"
+                                 data-status="@(item.IsComplete ? "complete" : "active")">
+                            <form asp-action="ToggleComplete" asp-route-id="@item.StudyTaskId" method="post" class="complete-form">
+                                <button type="submit" class="complete-toggle"
+                                        aria-label="@(item.IsComplete ? "Mark " + item.Title + " in progress" : "Mark " + item.Title + " complete")"
+                                        title="@(item.IsComplete ? "Mark in progress" : "Mark complete")">
+                                    <span aria-hidden="true">✓</span>
+                                </button>
+                            </form>
+                            <div class="task-content">
+                                <div class="task-title-line">
+                                    <h3 class="task-title">@item.Title</h3>
+                                    <span class="status-chip">@(item.IsComplete ? "Completed" : "In progress")</span>
+                                </div>
+                                @if (!string.IsNullOrWhiteSpace(item.Description))
+                                {
+                                    <p class="task-description">@item.Description</p>
+                                }
+                                <div class="task-details">
+                                    <span class="subject-chip"><span class="subject-dot"></span>@subjectName</span>
+                                    <span class="priority-chip priority-@priority"><span></span>@item.Priority priority</span>
+                                    @if (item.DueDate.HasValue)
+                                    {
+                                        <span class="due-date">Due @item.DueDate.Value.ToString("MMM d")</span>
+                                    }
+                                </div>
+                            </div>
+                            <div class="task-actions">
+                                <a asp-action="Edit" asp-route-id="@item.StudyTaskId" class="action-link">Edit</a>
+                                <form asp-action="Delete" asp-route-id="@item.StudyTaskId" method="post" onsubmit="return confirm('Delete this task?');">
+                                    <button type="submit" class="delete-button" aria-label="Delete @item.Title" title="Delete task">Delete</button>
+                                </form>
+                            </div>
+                        </article>
+                    }
+                </div>
+                <div class="no-results" id="no-results" hidden>
+                    <span aria-hidden="true">?</span>
+                    <strong>No tasks match those filters.</strong>
+                    <p>Try a different search or reset your filters.</p>
+                </div>
+            }
+        </section>
+
+        <footer class="desk-footer">
+            <span>SortaTask <span aria-hidden="true">/</span> Keep showing up.</span>
+            <a asp-action="Create">Add another task <span aria-hidden="true">+</span></a>
+        </footer>
+    </main>
 </div>
+
+@section Scripts {
+    <script src="~/js/study-task.js" asp-append-version="true"></script>
+}
