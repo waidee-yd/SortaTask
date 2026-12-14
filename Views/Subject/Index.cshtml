@@ -2,194 +2,156 @@
 
 @{
     ViewData["Title"] = "Subjects";
+    ViewData["BodyClass"] = "subject-page";
+
+    var subjects = Model?.ToList() ?? new List<SortaTask.Models.Subject>();
+    var totalCount = subjects.Count;
+    var colorTaggedCount = subjects.Count(s => !string.IsNullOrWhiteSpace(s.ColorTag));
+    var fallbackColors = new[] { "#1e563a", "#9e3f1b", "#2b6138", "#99291e", "#1f5959", "#a65a17" };
 }
 
-<style>
-    body,
-    .subject-wrap {
-        font-family: 'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif;
-        color: #0f172a;
-    }
+@section Styles {
+    <link rel="stylesheet" href="~/css/subject.css" asp-append-version="true" />
+}
 
-    
-    .subject-wrap input,
-    .subject-wrap textarea,
-    .subject-wrap select,
-    .subject-wrap button,
-    .subject-wrap a {
-        font-family: inherit;
-        transition: border-color 0.2s ease, box-shadow 0.2s ease, background-color 0.2s ease;
-    }
+<div class="subject-desk">
+    <header class="desk-header">
+        <a class="wordmark" asp-controller="Home" asp-action="Index" aria-label="SortaTask home">sorta<span>task</span><i>.</i></a>
+        <nav class="desk-nav" aria-label="Main navigation">
+            <a class="nav-link" asp-controller="StudyTask" asp-action="Index">My tasks</a>
+            <a class="nav-link is-current" asp-controller="Subject" asp-action="Index" aria-current="page">Subjects</a>
+            <a class="nav-link" asp-controller="StudyNotes" asp-action="Index">Notes</a>
+            <a class="nav-link" asp-controller="Dashboard" asp-action="Index">Dashboard</a>
+        </nav>
+        <a asp-action="Create" class="primary-cta"><span aria-hidden="true">+</span> New subject</a>
+    </header>
 
-    
-    .subject-wrap input:focus,
-    .subject-wrap textarea:focus,
-    .subject-wrap select:focus,
-    .subject-wrap button:focus-visible,
-    .subject-wrap a:focus-visible {
-        outline: none;
-        border-color: #2563eb;
-        box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.2);
-    }
-
-    .subject-wrap {
-        max-width: 760px;
-        margin: 2.5rem auto;
-        padding: 1.5rem;
-    }
-
-    .subject-header {
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        margin-bottom: 1.5rem;
-    }
-
-    .brand-title {
-        font-size: 2rem;
-        font-weight: 800;
-        letter-spacing: -0.03em;
-        margin: 0;
-        line-height: 1;
-    }
-
-    .brand-dot {
-        color: #2563eb;
-    }
-
-    .header-actions {
-        display: flex;
-        gap: 0.5rem;
-    }
-
-    .btn-secondary-nav {
-        padding: 0.5rem 0.9rem;
-        border: 1px solid #cbd5e1;
-        border-radius: 6px;
-        background: #ffffff;
-        color: #0f172a;
-        font-weight: 600;
-        text-decoration: none;
-    }
-
-    .btn-secondary-nav:hover {
-        background: #f8fafc;
-        color: #0f172a;
-    }
-
-    .btn-primary-nav {
-        padding: 0.5rem 0.9rem;
-        border: 1px solid #2563eb;
-        border-radius: 6px;
-        background: #2563eb;
-        color: #ffffff;
-        font-weight: 600;
-        text-decoration: none;
-    }
-
-    .btn-primary-nav:hover {
-        background: #1d4ed8;
-        color: #ffffff;
-    }
-
-    .subject-card {
-        border: 1px solid #d1d5db;
-        border-radius: 10px;
-        padding: 1.75rem;
-        background: #ffffff;
-    }
-
-    .subject-card h2 {
-        margin-top: 0;
-        margin-bottom: 0.4rem;
-        font-size: 1.35rem;
-        font-weight: 700;
-    }
-
-    .subject-sub {
-        margin: 0 0 1.25rem 0;
-        color: #475569;
-    }
-
-    .empty-box {
-        border: 1px dashed #cbd5e1;
-        border-radius: 8px;
-        padding: 1.25rem;
-        background: #f8fafc;
-        color: #475569;
-    }
-
-    .empty-box strong {
-        display: block;
-        color: #0f172a;
-        margin-bottom: 0.25rem;
-    }
-
-    .subject-row {
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        padding: 0.85rem 1rem;
-        border: 1px solid #cbd5e1;
-        border-radius: 8px;
-        background: #f8fafc;
-        margin-bottom: 0.65rem;
-    }
-
-    .subject-name {
-        font-weight: 600;
-        color: #0f172a;
-    }
-
-    .color-dot {
-        display: inline-block;
-        width: 12px;
-        height: 12px;
-        border-radius: 50%;
-        margin-right: 0.6rem;
-        vertical-align: middle;
-    }
-
-    .color-code {
-        color: #475569;
-        font-size: 0.9rem;
-    }
-</style>
-
-<div class="subject-wrap">
-    <div class="subject-header">
-        <h1 class="brand-title">SortaTask<span class="brand-dot">.</span></h1>
-
-        <div class="header-actions">
-            <a asp-controller="Home" asp-action="Dashboard" class="btn-secondary-nav">Dashboard</a>
-            <a href="/offline.html" class="btn-secondary-nav">Offline workspace</a>
-            <a asp-action="Create" class="btn-primary-nav">+ New Subject</a>
+    <div class="quick-headtitle">
+        <div class="headtitle-left">
+            <h1>Course Subjects</h1>
+            <span class="inline-quip">Active courses, credit units &amp; color tags.</span>
         </div>
+        <p>Organize your classes and color tags in one place.</p>
     </div>
 
-    <div class="subject-card">
-        <h2>Your Subjects</h2>
-        <p class="subject-sub">Organize your tasks and notes by subject.</p>
-
-        @if (!Model.Any())
-        {
-            <div class="empty-box">
-                <strong>No subjects yet</strong>
-                <span>Click + New Subject above to create your first subject.</span>
+    <main class="workspace-split">
+        <aside class="stats-sidebar">
+            <div class="stat-box">
+                <span class="stat-label">ALL SUBJECTS</span>
+                <div class="stat-value-row">
+                    <strong>@totalCount</strong>
+                    <span class="stat-note">active courses</span>
+                </div>
             </div>
-        }
-        else
-        {
-            @foreach (var item in Model)
+            <div class="stat-box">
+                <span class="stat-label">COLOR CODED</span>
+                <div class="stat-value-row">
+                    <strong>@colorTaggedCount</strong>
+                    <span class="stat-note">tagged subjects</span>
+                </div>
+            </div>
+            <div class="stat-box">
+                <span class="stat-label">ENROLLED LOAD</span>
+                <div class="stat-value-row">
+                    <strong>@totalCount</strong>
+                    <span class="stat-note">this semester</span>
+                </div>
+            </div>
+        </aside>
+
+    <main class="workspace-split">
+        <aside class="stats-sidebar">
+            <div class="stat-box">
+                <span class="stat-label">ALL SUBJECTS</span>
+                <div class="stat-value-row">
+                    <strong>@totalCount</strong>
+                    <span class="stat-note">active courses</span>
+                </div>
+            </div>
+            <div class="stat-box">
+                <span class="stat-label">COLOR CODED</span>
+                <div class="stat-value-row">
+                    <strong>@colorTaggedCount</strong>
+                    <span class="stat-note">tagged subjects</span>
+                </div>
+            </div>
+            <div class="stat-box">
+                <span class="stat-label">ENROLLED LOAD</span>
+                <div class="stat-value-row">
+                    <strong>@totalCount</strong>
+                    <span class="stat-note">this semester</span>
+                </div>
+            </div>
+        </aside>
+
+        <section class="directory-panel">
+            <div class="directory-toolbar">
+                <h2 class="directory-title">All Courses (<span id="subject-result-count">@totalCount</span>)</h2>
+                <label class="search-box">
+                    <span class="search-icon"></span>
+                    <input id="subject-search" type="search" placeholder="Search subjects..." autocomplete="off" />
+                    <kbd>/</kbd>
+                </label>
+                <button class="clear-filters" id="clear-subject-filters" type="button">Reset</button>
+            </div>
+
+            @if (!subjects.Any())
             {
-                <div class="subject-row">
-                    <div>
-                        <span class="color-dot" style="background-color: @(string.IsNullOrEmpty(item.ColorTag) ? "#2563eb" : item.ColorTag);"></span>
-                        <span class="subject-name">@item.Name</span>
-                    </div>
-                    <span class="color-code">@item.ColorTag</span>
+                <div class="empty-state">
+                    <strong>No subjects added yet.</strong>
+                    <p style="color:#5a6960; font-size:0.84rem;">Click "+ New subject" above to create your first course notebook.</p>
                 </div>
             }
-        }
-    </div>
+            else
+            {
+                <div class="cards-flow-grid" id="subject-grid">
+                    @for (var i = 0; i < subjects.Count; i++)
+                    {
+                        var item = subjects[i];
+                        var trimmedColor = item.ColorTag?.Trim();
+                        var coverColor = !string.IsNullOrWhiteSpace(trimmedColor)
+                            ? trimmedColor
+                            : fallbackColors[i % fallbackColors.Length];
+                        var indexLabel = (i + 1).ToString("D2");
+                        var safeConfirmText = $"Delete '{(item.Name ?? "this subject").Replace("\\", "\\\\").Replace("'", "\\'")}'?";
+
+                        <article class="notebook-card"
+                                 style="--cover-color: @coverColor;"
+                                 data-search="@item.Name @item.SubjectId">
+                            <div class="notebook-top-tag">
+                                <span>NOTEBOOK @indexLabel</span>
+                                <span>●</span>
+                            </div>
+                            <div class="notebook-ribbon">
+                                <h3 class="subject-name">@item.Name</h3>
+                            </div>
+                            <div class="notebook-bottom">
+                                <span class="notebook-line"></span>
+                                <span class="notebook-line"></span>
+                                <div class="notebook-meta">
+                                    <span>Course #@(i + 1)</span>
+                                    <div class="notebook-actions">
+                                        <a asp-action="Edit" asp-route-id="@item.SubjectId" class="nb-btn">Edit</a>
+                                        <form asp-action="Delete" asp-route-id="@item.SubjectId" method="post" onsubmit="return confirm('@safeConfirmText');">
+                                            @Html.AntiForgeryToken()
+                                            <button type="submit" class="nb-btn nb-btn-del">Delete</button>
+                                        </form>
+                                    </div>
+                                </div>
+                            </div>
+                        </article>
+                    }
+                </div>
+
+                <div class="no-results" id="subject-no-results" hidden>
+                    <strong>No subjects match your search.</strong>
+                    <p style="color:#5a6960; font-size:0.84rem;">Try a different course name or reset the search bar.</p>
+                </div>
+            }
+        </section>
+    </main>
 </div>
+
+@section Scripts {
+    <script src="~/js/subject.js" asp-append-version="true"></script>
+}
