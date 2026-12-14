@@ -2,178 +2,100 @@
 
 @{
     ViewData["Title"] = "Edit Study Note";
+    ViewData["BodyClass"] = "study-notes-page";
 }
 
-<style>
-    body,
-    .note-wrap {
-        font-family: 'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif;
-        color: #0f172a;
-    }
+@section Styles {
+    <link rel="stylesheet" href="~/css/study-notes.css" asp-append-version="true" />
+}
 
-    .note-wrap input,
-    .note-wrap textarea,
-    .note-wrap select,
-    .note-wrap button,
-    .note-wrap a {
-        font-family: inherit;
-        transition: border-color 0.2s ease, box-shadow 0.2s ease, background-color 0.2s ease;
-    }
+<div class="notes-desk">
+    <header class="desk-header">
+        <a class="wordmark" asp-controller="Home" asp-action="Index" aria-label="SortaTask home">sorta<span>task</span><i>.</i></a>
+        <nav class="desk-nav" aria-label="Main navigation">
+            <a class="nav-link" asp-controller="StudyTask" asp-action="Index">My tasks</a>
+            <a class="nav-link" asp-controller="Subject" asp-action="Index">Subjects</a>
+            <a class="nav-link is-current" asp-controller="StudyNotes" asp-action="Index">Notes</a>
+            <a class="nav-link" asp-controller="Dashboard" asp-action="Index">Dashboard</a>
+        </nav>
+        <a asp-action="Index" class="primary-cta">Back to notes</a>
+    </header>
 
-    .note-wrap .form-control {
-        width: 100%;
-        box-sizing: border-box;
-        padding: 0.55rem 0.75rem;
-        border: 1px solid #cbd5e1;
-        border-radius: 6px;
-        font-size: 0.95rem;
-        color: #0f172a;
-        background-color: #ffffff;
-    }
-
-    .note-wrap textarea.form-control {
-        resize: vertical;
-        line-height: 1.5;
-    }
-
-    .note-wrap .form-control:focus,
-    .note-wrap input:focus,
-    .note-wrap textarea:focus,
-    .note-wrap select:focus,
-    .note-wrap button:focus-visible,
-    .note-wrap a:focus-visible {
-        outline: none;
-        border-color: #2563eb;
-        box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.2);
-    }
-
-    .note-wrap {
-        max-width: 760px;
-        margin: 2.5rem auto;
-        padding: 1.5rem;
-    }
-
-    .note-header {
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        margin-bottom: 1.5rem;
-    }
-
-    .brand-title {
-        font-size: 2rem;
-        font-weight: 800;
-        letter-spacing: -0.03em;
-        margin: 0;
-        line-height: 1;
-    }
-
-    .brand-dot {
-        color: #2563eb;
-    }
-
-    .btn-secondary-nav {
-        padding: 0.5rem 0.9rem;
-        border: 1px solid #cbd5e1;
-        border-radius: 6px;
-        background: #ffffff;
-        color: #0f172a;
-        font-weight: 600;
-        text-decoration: none;
-    }
-
-    .btn-secondary-nav:hover {
-        background: #f8fafc;
-        color: #0f172a;
-    }
-
-    .btn-primary-nav {
-        padding: 0.5rem 0.9rem;
-        border: 1px solid #2563eb;
-        border-radius: 6px;
-        background: #2563eb;
-        color: #ffffff;
-        font-weight: 600;
-        cursor: pointer;
-    }
-
-    .btn-primary-nav:hover {
-        background: #1d4ed8;
-    }
-
-    .note-card {
-        border: 1px solid #d1d5db;
-        border-radius: 10px;
-        padding: 1.75rem;
-        background: #ffffff;
-    }
-
-    .note-card h2 {
-        margin-top: 0;
-        margin-bottom: 0.4rem;
-        font-size: 1.35rem;
-        font-weight: 700;
-    }
-
-    .note-sub {
-        margin: 0 0 1.25rem 0;
-        color: #475569;
-    }
-
-    .field-group {
-        margin-bottom: 1.1rem;
-    }
-
-    .field-label {
-        display: block;
-        font-weight: 600;
-        color: #0f172a;
-        margin-bottom: 0.35rem;
-    }
-
-    .form-actions {
-        display: flex;
-        gap: 0.5rem;
-        margin-top: 1.25rem;
-    }
-</style>
-
-<div class="note-wrap">
-    <div class="note-header">
-        <h1 class="brand-title">SortaTask<span class="brand-dot">.</span></h1>
-        <a asp-action="Index" class="btn-secondary-nav">Back to Notes</a>
+    <div class="quick-headtitle">
+        <div class="headtitle-left">
+            <h1>Edit Study Note</h1>
+            <span class="inline-quip">Revise your notes and keep your review sheet sharp.</span>
+        </div>
     </div>
 
-    <div class="note-card">
-        <h2>Edit Study Note</h2>
-        <p class="note-sub">Update your note title, contents, or subject.</p>
+    <div class="form-shell">
+        <div class="form-shell-header">
+            <h2>Edit Note Sheet</h2>
+        </div>
 
-        <form asp-action="Edit" asp-route-id="@Model.StudyNoteId" method="post">
+        <form asp-action="Edit" method="post" class="form-shell-body">
+            @Html.AntiForgeryToken()
             <input type="hidden" asp-for="StudyNoteId" />
-            <div asp-validation-summary="ModelOnly" class="text-danger mb-2"></div>
+            <input type="hidden" asp-for="UserId" />
+            <input type="hidden" asp-for="CreatedAt" />
+            <div asp-validation-summary="ModelOnly" class="field-error"></div>
 
             <div class="field-group">
                 <label asp-for="Title" class="field-label">Note Title</label>
-                <input asp-for="Title" class="form-control" />
-                <span asp-validation-for="Title" class="text-danger"></span>
+                <input asp-for="Title" class="field-input" maxlength="200" required />
+                <span asp-validation-for="Title" class="field-error"></span>
+            </div>
+
+            <div class="field-group">
+                <label asp-for="SubjectId" class="field-label">Linked Subject (Optional)</label>
+                <select asp-for="SubjectId" asp-items="ViewBag.Subjects" id="note-subject-select" class="field-select">
+                    <option value="">General (No specific subject)</option>
+                    <option value="__new__">+ Create a new subject...</option>
+                </select>
+                <span asp-validation-for="SubjectId" class="field-error"></span>
+
+                <div id="inline-subject-drawer"
+                     class="inline-subject-drawer"
+                     data-create-url="@Url.Action("CreateInline", "Subject")"
+                     hidden>
+                    <div class="inline-drawer-header">
+                        <span>Quick-Add Course Subject</span>
+                    </div>
+                    <div class="inline-drawer-row">
+                        <input type="text" id="inline-subject-name" class="field-input" placeholder="e.g., PathFit 3 or Data Structures" maxlength="100" />
+                        <input type="color" id="inline-subject-color" value="#1e563a" class="inline-color-input" aria-label="Pick subject color" />
+                        <div class="inline-swatches" aria-label="Preset colors">
+                            <button type="button" class="inline-swatch" style="background-color:#1e563a;" data-color="#1e563a" title="Deep Emerald"></button>
+                            <button type="button" class="inline-swatch" style="background-color:#9e3f1b;" data-color="#9e3f1b" title="Rich Terracotta"></button>
+                            <button type="button" class="inline-swatch" style="background-color:#2b6138;" data-color="#2b6138" title="Forest Moss"></button>
+                            <button type="button" class="inline-swatch" style="background-color:#99291e;" data-color="#99291e" title="Crimson Rust"></button>
+                            <button type="button" class="inline-swatch" style="background-color:#1f5959;" data-color="#1f5959" title="Deep Teal"></button>
+                            <button type="button" class="inline-swatch" style="background-color:#a65a17;" data-color="#a65a17" title="Warm Ochre"></button>
+                        </div>
+                    </div>
+                    <span id="inline-subject-error" class="field-error"></span>
+                    <div class="inline-drawer-actions">
+                        <button type="button" id="inline-subject-cancel" class="btn-inline-cancel">Cancel</button>
+                        <button type="button" id="inline-subject-save" class="btn-inline-save">Save Subject</button>
+                    </div>
+                </div>
             </div>
 
             <div class="field-group">
                 <label asp-for="Contents" class="field-label">Contents</label>
-                <textarea asp-for="Contents" class="form-control" rows="6"></textarea>
-                <span asp-validation-for="Contents" class="text-danger"></span>
-            </div>
-
-            <div class="field-group">
-                <label asp-for="SubjectId" class="field-label">Subject ID (Optional)</label>
-                <input asp-for="SubjectId" type="number" class="form-control" />
-                <span asp-validation-for="SubjectId" class="text-danger"></span>
+                <textarea asp-for="Contents" class="field-textarea" required></textarea>
+                <span asp-validation-for="Contents" class="field-error"></span>
             </div>
 
             <div class="form-actions">
-                <button type="submit" class="btn-primary-nav">Update Note</button>
-                <a asp-action="Index" class="btn-secondary-nav">Cancel</a>
+                <a asp-action="Index" class="btn-secondary">Cancel</a>
+                <button type="submit" class="btn-primary-submit">Update Note</button>
             </div>
         </form>
     </div>
 </div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+    <script src="~/js/study-notes.js" asp-append-version="true"></script>
+}
