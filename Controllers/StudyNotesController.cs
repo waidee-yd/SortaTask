@@ -1,8 +1,9 @@
-﻿using Microsoft.AspNetCore.Mvc;
+﻿using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using SortaTask.Data;
 using SortaTask.Models;
-using Microsoft.AspNetCore.Authorization;
+using SortaTask.Services;
 
 namespace SortaTask.Controllers
 {
@@ -10,20 +11,19 @@ namespace SortaTask.Controllers
     public class StudyNotesController : Controller
     {
         private readonly ApplicationDbContext _context;
+        private readonly INoteService _noteService;
 
-        public StudyNotesController(ApplicationDbContext context)
+        public StudyNotesController(ApplicationDbContext context, INoteService noteService)
         {
             _context = context;
+            _noteService = noteService;
         }
 
         private async Task<User?> GetCurrentUserAsync()
         {
             var username = HttpContext.Session.GetString("Username");
-
             if (string.IsNullOrEmpty(username))
-            {
                 return null;
-            }
 
             return await _context.Users.FirstOrDefaultAsync(user => user.Username == username);
         }
@@ -31,25 +31,19 @@ namespace SortaTask.Controllers
         public async Task<IActionResult> Index()
         {
             var user = await GetCurrentUserAsync();
-
             if (user == null)
-            {
                 return RedirectToAction("Login", "Account");
-            }
 
-            var notes = await _context.StudyNotes.Where(note => note.UserId == user.Id).OrderBy(note => note.Title).ToListAsync();
-
+            var notes = await _noteService.GetNotesForUserAsync(user.Id);
             return View(notes);
         }
 
         public async Task<IActionResult> Create()
         {
             var user = await GetCurrentUserAsync();
-
             if (user == null)
-            {
                 return RedirectToAction("Login", "Account");
-            }
+
             return View();
         }
 
@@ -58,52 +52,31 @@ namespace SortaTask.Controllers
         public async Task<IActionResult> Create([Bind("Title,Contents,SubjectId")] StudyNote note)
         {
             var user = await GetCurrentUserAsync();
-
             if (user == null)
-            {
                 return RedirectToAction("Login", "Account");
-            }
-
-            if (note.SubjectId.HasValue)
-            {
-                var ownsSubject = await _context.Subjects.AnyAsync(subject => subject.SubjectId == note.SubjectId.Value && subject.UserId == user.Id);
-
-                if (!ownsSubject)
-                {
-                    ModelState.AddModelError(
-                        nameof(note.SubjectId),
-                        "Choose one of your own subjects.");
-                }
-            }
 
             if (!ModelState.IsValid)
+                return View(note);
+
+            var result = await _noteService.CreateNoteAsync(user.Id, note);
+            if (result.Status == NoteOperationStatus.InvalidSubject)
             {
+                ModelState.AddModelError(nameof(note.SubjectId), result.ErrorMessage!);
                 return View(note);
             }
-
-            note.UserId = user.Id;
-            _context.StudyNotes.Add(note);
-            await _context.SaveChangesAsync();
 
             return RedirectToAction(nameof(Index));
         }
 
         public async Task<IActionResult> Edit(int id)
         {
-
             var user = await GetCurrentUserAsync();
-
             if (user == null)
-            {
                 return RedirectToAction("Login", "Account");
-            }
 
-            var note = await _context.StudyNotes.FirstOrDefaultAsync(note => note.StudyNoteId == id && note.UserId == user.Id);
-
+            var note = await _noteService.GetNoteForUserAsync(user.Id, id);
             if (note == null)
-            {
                 return NotFound();
-            }
 
             return View(note);
         }
@@ -113,39 +86,26 @@ namespace SortaTask.Controllers
         public async Task<IActionResult> Edit(int id, [Bind("Title,Contents,SubjectId")] StudyNote input)
         {
             var user = await GetCurrentUserAsync();
-
             if (user == null)
-            {
                 return RedirectToAction("Login", "Account");
-            }
 
-            var note = await _context.StudyNotes.FirstOrDefaultAsync(note => note.StudyNoteId == id && note.UserId == user.Id);
-
+            var note = await _noteService.GetNoteForUserAsync(user.Id, id);
             if (note == null)
-            {
                 return NotFound();
-            }
-
-            if (input.SubjectId.HasValue)
-            {
-                var ownsSubject = await _context.Subjects.AnyAsync(subject => subject.SubjectId == input.SubjectId.Value && subject.UserId == user.Id);
-
-                if (!ownsSubject)
-                {
-                    ModelState.AddModelError(nameof(input.SubjectId), "Choose one of your own subjects.");
-                }
-            }
 
             if (!ModelState.IsValid)
+                return View(note);
+
+            var result = await _noteService.UpdateNoteAsync(user.Id, id, input);
+            if (result.Status == NoteOperationStatus.NotFound)
+                return NotFound();
+
+            if (result.Status == NoteOperationStatus.InvalidSubject)
             {
+                ModelState.AddModelError(nameof(input.SubjectId), result.ErrorMessage!);
                 return View(note);
             }
 
-            note.Title = input.Title;
-            note.Contents = input.Contents;
-            note.SubjectId = input.SubjectId;
-
-            await _context.SaveChangesAsync();
             return RedirectToAction(nameof(Index));
         }
 
@@ -154,21 +114,12 @@ namespace SortaTask.Controllers
         public async Task<IActionResult> Delete(int id)
         {
             var user = await GetCurrentUserAsync();
-
             if (user == null)
-            {
                 return RedirectToAction("Login", "Account");
-            }
 
-            var note = await _context.StudyNotes.FirstOrDefaultAsync(note => note.StudyNoteId == id && note.UserId == user.Id);
-
-            if (note == null)
-            {
+            var deleted = await _noteService.DeleteNoteAsync(user.Id, id);
+            if (!deleted)
                 return NotFound();
-            }
-
-            _context.StudyNotes.Remove(note);
-            await _context.SaveChangesAsync();
 
             return RedirectToAction(nameof(Index));
         }
