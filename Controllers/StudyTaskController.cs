@@ -1,5 +1,6 @@
 ﻿using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.EntityFrameworkCore;
 using System.Security.Claims;
 using SortaTask.Data;
@@ -29,6 +30,16 @@ namespace SortaTask.Controllers
             return await _context.Users.FirstOrDefaultAsync(user => user.Id == userId);
         }
 
+        private async Task PopulateSubjectsDropDownAsync(int userId, int? selectedSubjectId = null)
+        {
+            var subjects = await _context.Subjects
+                .Where(subject => subject.UserId == userId)
+                .OrderBy(subject => subject.Name)
+                .ToListAsync();
+
+            ViewBag.Subjects = new SelectList(subjects, nameof(Subject.SubjectId), nameof(Subject.Name), selectedSubjectId);
+        }
+
         public async Task<IActionResult> Index()
         {
             var user = await GetCurrentUserAsync();
@@ -36,12 +47,17 @@ namespace SortaTask.Controllers
                 return RedirectToAction("Login", "Account");
 
             var tasks = await _taskService.GetTasksForUserAsync(user.Id);
+            ViewBag.Subjects = await _context.Subjects
+                .Where(subject => subject.UserId == user.Id)
+                .OrderBy(subject => subject.Name)
+                .ToListAsync();
+
             return View(tasks);
         }
 
         [HttpPost]
         [ValidateAntiForgeryToken]
-        public async Task<IActionResult> ToggleComplete(int id)
+        public async Task<IActionResult> ToggleComplete(int id, int? subjectId = null)
         {
             var user = await GetCurrentUserAsync();
 
@@ -61,6 +77,9 @@ namespace SortaTask.Controllers
             task.IsComplete = !task.IsComplete;
             await _context.SaveChangesAsync();
 
+            if (subjectId.HasValue && task.SubjectId == subjectId.Value)
+                return RedirectToAction("Details", "Subject", new { id = subjectId.Value });
+
             return RedirectToAction(nameof(Index));
         }
 
@@ -70,6 +89,7 @@ namespace SortaTask.Controllers
             if (user == null)
                 return RedirectToAction("Login", "Account");
 
+            await PopulateSubjectsDropDownAsync(user.Id);
             return View();
         }
 
@@ -82,12 +102,16 @@ namespace SortaTask.Controllers
                 return RedirectToAction("Login", "Account");
 
             if (!ModelState.IsValid)
+            {
+                await PopulateSubjectsDropDownAsync(user.Id, task.SubjectId);
                 return View(task);
+            }
 
             var result = await _taskService.CreateTaskAsync(user.Id, task);
             if (result.Status == TaskOperationStatus.InvalidSubject)
             {
                 ModelState.AddModelError(nameof(task.SubjectId), result.ErrorMessage!);
+                await PopulateSubjectsDropDownAsync(user.Id, task.SubjectId);
                 return View(task);
             }
 
@@ -104,6 +128,7 @@ namespace SortaTask.Controllers
             if (task == null)
                 return NotFound();
 
+            await PopulateSubjectsDropDownAsync(user.Id, task.SubjectId);
             return View(task);
         }
 
@@ -120,7 +145,15 @@ namespace SortaTask.Controllers
                 return NotFound();
 
             if (!ModelState.IsValid)
+            {
+                task.Title = input.Title;
+                task.Description = input.Description;
+                task.DueDate = input.DueDate;
+                task.Priority = input.Priority;
+                task.SubjectId = input.SubjectId;
+                await PopulateSubjectsDropDownAsync(user.Id, input.SubjectId);
                 return View(task);
+            }
 
             var result = await _taskService.UpdateTaskAsync(user.Id, id, input);
             if (result.Status == TaskOperationStatus.NotFound)
@@ -129,6 +162,12 @@ namespace SortaTask.Controllers
             if (result.Status == TaskOperationStatus.InvalidSubject)
             {
                 ModelState.AddModelError(nameof(input.SubjectId), result.ErrorMessage!);
+                task.Title = input.Title;
+                task.Description = input.Description;
+                task.DueDate = input.DueDate;
+                task.Priority = input.Priority;
+                task.SubjectId = input.SubjectId;
+                await PopulateSubjectsDropDownAsync(user.Id, input.SubjectId);
                 return View(task);
             }
 

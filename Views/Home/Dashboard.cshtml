@@ -1,120 +1,135 @@
+@model SortaTask.Models.DashboardViewModel
+
 @{
     ViewData["Title"] = "Dashboard";
+    ViewData["BodyClass"] = "dashboard-page";
+    var subjects = Model.Subjects;
 }
 
-<style>
-    .dashboard-wrap {
-        max-width: 760px;
-        margin: 2.5rem auto;
-        padding: 1.5rem;
-    }
+@section Styles {
+    <link rel="stylesheet" href="~/css/dashboard.css" asp-append-version="true" />
+}
 
-    .dashboard-header {
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        margin-bottom: 1.5rem;
-    }
-
-    .brand-title {
-        font-size: 2rem;
-        font-weight: 800;
-        letter-spacing: -0.03em;
-        margin: 0;
-        line-height: 1;
-    }
-
-    .brand-dot {
-        color: #2563eb;
-    }
-
-    .logout-btn {
-        padding: 0.5rem 0.9rem;
-        border: 1px solid #cbd5e1;
-        border-radius: 6px;
-        background: #ffffff;
-        font-weight: 600;
-        cursor: pointer;
-    }
-
-    .logout-btn:hover {
-        background: #f8fafc;
-    }
-
-    .dashboard-card {
-        border: 1px solid #d1d5db;
-        border-radius: 10px;
-        padding: 1.75rem;
-        background: #ffffff;
-    }
-
-    .dashboard-card h2 {
-        margin-top: 0;
-        margin-bottom: 0.4rem;
-        font-size: 1.35rem;
-        font-weight: 700;
-    }
-
-    .welcome-sub {
-        margin: 0 0 1.25rem 0;
-        color: #475569;
-    }
-
-    .task-placeholder {
-        border: 1px dashed #cbd5e1;
-        border-radius: 8px;
-        padding: 1.25rem;
-        background: #f8fafc;
-        color: #475569;
-    }
-
-    .task-placeholder strong {
-        display: block;
-        color: #0f172a;
-        margin-bottom: 0.25rem;
-    }
-</style>
-
-<div class="dashboard-wrap">
-    <div class="dashboard-header">
-        <h1 class="brand-title">SortaTask<span class="brand-dot">.</span></h1>
-
+<div class="dashboard-desk">
+    <header class="desk-header">
+        <a class="wordmark" asp-controller="Home" asp-action="Dashboard" aria-label="SortaTask dashboard">sorta<span>task</span><i>.</i></a>
+        <nav class="desk-nav" aria-label="Main navigation">
+            <a class="nav-link is-current" asp-controller="Home" asp-action="Dashboard" aria-current="page">Dashboard</a>
+            <a class="nav-link" asp-controller="Subject" asp-action="Index">Subjects</a>
+            <a class="nav-link" asp-controller="StudyTask" asp-action="Index">My Tasks</a>
+            <a class="nav-link" asp-controller="StudyNotes" asp-action="Index">My Notes</a>
+        </nav>
         <form asp-controller="Account" asp-action="Logout" method="post">
-            <button type="submit" class="logout-btn">Log Out</button>
+            @Html.AntiForgeryToken()
+            <button type="submit" class="logout-button">Log out</button>
         </form>
-    </div>
+    </header>
 
-    <div class="dashboard-card">
-        <h2>Welcome, @ViewBag.Username!</h2>
-        <p class="welcome-sub">You are signed in.</p>
-        <p><a href="/offline.html">Open your offline workspace</a> · <a asp-controller="StudyTask" asp-action="Index">Manage tasks</a></p>
+    <main>
+        <section class="dashboard-intro" aria-labelledby="dashboard-title">
+            <div>
+                <p class="eyebrow"><span class="eyebrow-mark"></span> YOUR PERSONAL STUDY SPACE</p>
+                <h1 id="dashboard-title">Welcome back, <em>@Model.Username.</em></h1>
+                <p class="intro-copy">Everything you’re studying, thoughtfully in one place.</p>
+            </div>
+            <a class="new-subject-button" asp-controller="Subject" asp-action="Create"><span aria-hidden="true">+</span> New subject</a>
+        </section>
 
-        <div class="task-placeholder">
-            <strong>Tasks</strong>
-            <span>pansamantala lang pu</span>
-        </div>
-    </div>
+        <section class="dashboard-overview" aria-label="Study overview">
+            <a class="overview-card overview-total" asp-controller="StudyTask" asp-action="Index">
+                <span class="overview-label">MY TASKS</span>
+                <strong>@Model.TaskCount</strong>
+                <span class="overview-note">view your full task list</span>
+            </a>
+            <a class="overview-card" asp-controller="StudyNotes" asp-action="Index">
+                <span class="overview-label">MY NOTES</span>
+                <strong>@Model.NoteCount</strong>
+                <span class="overview-note">open your study notes</span>
+            </a>
+            <a class="overview-card" asp-controller="Subject" asp-action="Index">
+                <span class="overview-label">SUBJECTS</span>
+                <strong>@subjects.Count</strong>
+                <span class="overview-note">your courses at a glance</span>
+            </a>
+        </section>
+
+        <section class="quick-add-panel" aria-labelledby="quick-add-title">
+            <div class="quick-add-copy">
+                <p class="eyebrow">A THOUGHT, CAPTURED</p>
+                <h2 id="quick-add-title">Quick add</h2>
+                <p>Drop in a task or note and choose where it belongs.</p>
+            </div>
+            <form asp-controller="Home" asp-action="QuickAdd" method="post" class="quick-add-form">
+                @Html.AntiForgeryToken()
+                <label>
+                    <span class="visually-hidden">Item type</span>
+                    <select name="itemType" aria-label="Item type">
+                        <option value="Task">Task</option>
+                        <option value="Note">Note</option>
+                    </select>
+                </label>
+                <label class="quick-title-field">
+                    <span class="visually-hidden">Title</span>
+                    <input type="text" name="title" placeholder="What do you need to remember?" maxlength="200" required />
+                </label>
+                <label>
+                    <span class="visually-hidden">Subject</span>
+                    <select name="subjectId" aria-label="Subject">
+                        <option value="">Inbox · No subject</option>
+                        @foreach (var item in subjects)
+                        {
+                            <option value="@item.Subject.SubjectId">@item.Subject.Name</option>
+                        }
+                    </select>
+                </label>
+                <button type="submit">Add item <span aria-hidden="true">→</span></button>
+            </form>
+            @if (TempData["QuickAddError"] is string quickAddError)
+            {
+                <p class="quick-add-error" role="alert">@quickAddError</p>
+            }
+        </section>
+
+        <section class="dashboard-subjects" aria-labelledby="subjects-title">
+            <div class="section-heading">
+                <div>
+                    <p class="eyebrow">YOUR COURSE NOTEBOOKS</p>
+                    <h2 id="subjects-title">Pick up where you left off</h2>
+                </div>
+                <a asp-controller="Subject" asp-action="Index">Manage subjects <span aria-hidden="true">→</span></a>
+            </div>
+
+            @if (subjects.Count == 0)
+            {
+                <div class="subject-empty-state">
+                    <span class="empty-mark" aria-hidden="true">+</span>
+                    <div>
+                        <h3>Your subjects will live here.</h3>
+                        <p>Create a subject, then open it to see its tasks and notes together.</p>
+                    </div>
+                    <a asp-controller="Subject" asp-action="Create">Create a subject</a>
+                </div>
+            }
+            else
+            {
+                <div class="dashboard-subject-grid">
+                    @foreach (var item in subjects)
+                    {
+                        var color = string.IsNullOrWhiteSpace(item.Subject.ColorTag) ? "#315d49" : item.Subject.ColorTag;
+                        <a class="subject-tile" asp-controller="Subject" asp-action="Details" asp-route-id="@item.Subject.SubjectId" style="--subject-color: @color">
+                            <span class="subject-tile-top"><span class="subject-color-dot"></span> SUBJECT</span>
+                            <strong>@item.Subject.Name</strong>
+                            <span class="subject-tile-counts">@item.TaskCount task@(item.TaskCount == 1 ? "" : "s") <span aria-hidden="true">·</span> @item.NoteCount note@(item.NoteCount == 1 ? "" : "s")</span>
+                            <span class="subject-tile-open">Open workspace <span aria-hidden="true">→</span></span>
+                        </a>
+                    }
+                </div>
+            }
+        </section>
+
+        <footer class="dashboard-footer">
+            <span>SortaTask <span aria-hidden="true">/</span> Keep showing up.</span>
+            <a href="/offline.html">Open offline workspace</a>
+        </footer>
+    </main>
 </div>
-
-<a asp-controller="Home" asp-action="Inbox">Open Inbox</a>
-
-<form asp-controller="Home" asp-action="QuickAdd" method="post">
-    @Html.AntiForgeryToken()
-
-    <select name="itemType">
-        <option value="Task">Task</option>
-        <option value="Note">Note</option>
-    </select>
-
-    <input type="text" name="title" placeholder="Quick add title..." required />
-
-    <select name="subjectId">
-        <option value="">Inbox (No Subject)</option>
-        @foreach (var subject in ViewBag.Subjects as IEnumerable<Subject> ?? Enumerable.Empty<Subject>())
-        {
-            <option value="@subject.SubjectId">@subject.Name</option>
-        }
-    </select>
-
-    <button type="submit">Quick Add</button>
-</form>

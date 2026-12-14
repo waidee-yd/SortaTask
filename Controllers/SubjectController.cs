@@ -140,6 +140,36 @@ namespace SortaTask.Controllers
             });
         }
 
+        public async Task<IActionResult> Details(int id)
+        {
+            var user = await GetCurrentUserAsync();
+            if (user == null)
+                return RedirectToAction("Login", "Account");
+
+            var subject = await _context.Subjects
+                .FirstOrDefaultAsync(item => item.SubjectId == id && item.UserId == user.Id);
+            if (subject == null)
+                return NotFound();
+
+            var tasks = await _context.StudyTasks
+                .Where(task => task.UserId == user.Id && task.SubjectId == id)
+                .OrderBy(task => task.IsComplete)
+                .ThenBy(task => task.DueDate)
+                .ThenBy(task => task.Title)
+                .ToListAsync();
+            var notes = await _context.StudyNotes
+                .Where(note => note.UserId == user.Id && note.SubjectId == id)
+                .OrderByDescending(note => note.UpdatedAt)
+                .ToListAsync();
+
+            return View(new SubjectWorkspaceViewModel
+            {
+                Subject = subject,
+                Tasks = tasks,
+                Notes = notes
+            });
+        }
+
         public async Task<IActionResult> Edit(int id)
         {
             var user = await GetCurrentUserAsync();

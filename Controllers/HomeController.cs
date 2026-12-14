@@ -23,13 +23,19 @@ namespace SortaTask.Controllers
 
         public async Task<IActionResult> Dashboard()
         {
-            ViewBag.Username = User.Identity?.Name ?? HttpContext.Session.GetString("Username") ?? "Student";
+            if (!TryGetUserId(out var userId))
+                return RedirectToAction("Login", "Account");
 
-            ViewBag.Subjects = TryGetUserId(out var userId)
-                ? await _homeService.GetSubjectsForUserAsync(userId)
-                : new List<Subject>();
+            var contentCounts = await _homeService.GetContentCountsForUserAsync(userId);
+            var model = new DashboardViewModel
+            {
+                Username = User.Identity?.Name ?? HttpContext.Session.GetString("Username") ?? "Student",
+                TaskCount = contentCounts.TaskCount,
+                NoteCount = contentCounts.NoteCount,
+                Subjects = await _homeService.GetDashboardSubjectsAsync(userId)
+            };
 
-            return View();
+            return View(model);
         }
 
         [HttpPost]
@@ -39,7 +45,10 @@ namespace SortaTask.Controllers
             if (!TryGetUserId(out var userId))
                 return RedirectToAction("Login", "Account");
 
-            await _homeService.QuickAddAsync(userId, itemType, title, subjectId);
+            var added = await _homeService.QuickAddAsync(userId, itemType, title, subjectId);
+            if (!added)
+                TempData["QuickAddError"] = "Add a title and choose a valid item type and subject.";
+
             return RedirectToAction(nameof(Dashboard));
         }
 

@@ -17,10 +17,10 @@
     <header class="desk-header">
         <a class="wordmark" asp-controller="Home" asp-action="Index" aria-label="SortaTask home">sorta<span>task</span><i>.</i></a>
         <nav class="desk-nav" aria-label="Main navigation">
-            <a class="nav-link" asp-controller="StudyTask" asp-action="Index">My tasks</a>
+            <a class="nav-link" asp-controller="Home" asp-action="Dashboard">Dashboard</a>
             <a class="nav-link is-current" asp-controller="Subject" asp-action="Index">Subjects</a>
-            <a class="nav-link" asp-controller="StudyNotes" asp-action="Index">Notes</a>
-            <a class="nav-link" asp-controller="Dashboard" asp-action="Index">Dashboard</a>
+            <a class="nav-link" asp-controller="StudyTask" asp-action="Index">My Tasks</a>
+            <a class="nav-link" asp-controller="StudyNotes" asp-action="Index">My Notes</a>
         </nav>
         <a asp-action="Index" class="primary-cta">Back to subjects</a>
     </header>
