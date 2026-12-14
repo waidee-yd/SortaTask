@@ -2,130 +2,58 @@ using System.Security.Claims;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Authorization;
-using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.EntityFrameworkCore;
-using SortaTask.Data;
 using SortaTask.Models;
+using SortaTask.Services;
 
 namespace SortaTask.Controllers
 {
     public class AccountController : Controller
     {
-        private readonly ApplicationDbContext _context;
-        private readonly PasswordHasher<User> _passwordHasher = new();
+        private readonly IAccountService _accountService;
 
-        public AccountController(ApplicationDbContext context)
+        public AccountController(IAccountService accountService)
         {
-            _context = context;
+            _accountService = accountService;
         }
 
         [AllowAnonymous]
         [HttpGet]
-        public IActionResult Login()
-        {
-            return View();
-        }
+        public IActionResult Login() => View();
 
         [AllowAnonymous]
         [HttpPost]
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> Login(string username, string password)
         {
-            if (string.IsNullOrWhiteSpace(username) || string.IsNullOrWhiteSpace(password))
+            var result = await _accountService.AuthenticateAsync(username, password);
+            if (!result.Success || result.User == null)
             {
-                ViewBag.Error = "Username and password are required.";
+                ViewBag.Error = result.ErrorMessage;
                 return View();
             }
 
-            var user = await _context.Users.FirstOrDefaultAsync(u => u.Username == username);
-            if (user == null)
-            {
-                ViewBag.Error = "Invalid username or password.";
-                return View();
-            }
-
-            var result = _passwordHasher.VerifyHashedPassword(user, user.PasswordHash, password);
-            if (result == PasswordVerificationResult.Failed)
-            {
-                ViewBag.Error = "Invalid username or password.";
-                return View();
-            }
-
-            var claims = new List<Claim>
-            {
-                new Claim(ClaimTypes.NameIdentifier, user.Id.ToString()),
-                new Claim(ClaimTypes.Name, user.Username)
-            };
-
-            var identity = new ClaimsIdentity(claims, CookieAuthenticationDefaults.AuthenticationScheme);
-            await HttpContext.SignInAsync(
-                CookieAuthenticationDefaults.AuthenticationScheme,
-                new ClaimsPrincipal(identity));
-
-            HttpContext.Session.SetString("Username", user.Username);
+            await SignInUserAsync(result.User);
             return RedirectToAction("Dashboard", "Home");
         }
 
         [AllowAnonymous]
         [HttpGet]
-        public IActionResult Register()
-        {
-            return View();
-        }
+        public IActionResult Register() => View();
 
         [AllowAnonymous]
         [HttpPost]
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> Register(string username, string email, string password, string confirmPassword)
         {
-            if (string.IsNullOrWhiteSpace(username)
-                || string.IsNullOrWhiteSpace(email)
-                || string.IsNullOrWhiteSpace(password)
-                || string.IsNullOrWhiteSpace(confirmPassword))
+            var result = await _accountService.RegisterAsync(username, email, password, confirmPassword);
+            if (!result.Success || result.User == null)
             {
-                ViewBag.Error = "All fields are required.";
+                ViewBag.Error = result.ErrorMessage;
                 return View();
             }
 
-            if (password != confirmPassword)
-            {
-                ViewBag.Error = "Passwords do not match.";
-                return View();
-            }
-
-            var cleanUsername = username.Trim();
-            var cleanEmail = email.Trim();
-
-            var exists = await _context.Users.AnyAsync(u => u.Username == cleanUsername || u.Email == cleanEmail);
-            if (exists)
-            {
-                ViewBag.Error = "Username or email is already in use.";
-                return View();
-            }
-
-            var user = new User
-            {
-                Username = cleanUsername,
-                Email = cleanEmail
-            };
-            user.PasswordHash = _passwordHasher.HashPassword(user, password);
-
-            _context.Users.Add(user);
-            await _context.SaveChangesAsync();
-
-            var claims = new List<Claim>
-            {
-                new Claim(ClaimTypes.NameIdentifier, user.Id.ToString()),
-                new Claim(ClaimTypes.Name, user.Username)
-            };
-
-            var identity = new ClaimsIdentity(claims, CookieAuthenticationDefaults.AuthenticationScheme);
-            await HttpContext.SignInAsync(
-                CookieAuthenticationDefaults.AuthenticationScheme,
-                new ClaimsPrincipal(identity));
-
-            HttpContext.Session.SetString("Username", user.Username);
+            await SignInUserAsync(result.User);
             return RedirectToAction("Dashboard", "Home");
         }
 
@@ -136,6 +64,22 @@ namespace SortaTask.Controllers
             await HttpContext.SignOutAsync(CookieAuthenticationDefaults.AuthenticationScheme);
             HttpContext.Session.Clear();
             return RedirectToAction("Login", "Account");
+        }
+
+        private async Task SignInUserAsync(User user)
+        {
+            var claims = new List<Claim>
+            {
+                new Claim(ClaimTypes.NameIdentifier, user.Id.ToString()),
+                new Claim(ClaimTypes.Name, user.Username)
+            };
+
+            var identity = new ClaimsIdentity(claims, CookieAuthenticationDefaults.AuthenticationScheme);
+            await HttpContext.SignInAsync(
+                CookieAuthenticationDefaults.AuthenticationScheme,
+                new ClaimsPrincipal(identity));
+
+            HttpContext.Session.SetString("Username", user.Username);
         }
     }
 }
