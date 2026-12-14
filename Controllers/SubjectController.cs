@@ -1,8 +1,7 @@
 ﻿using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.EntityFrameworkCore;
-using SortaTask.Data;
 using SortaTask.Models;
+using SortaTask.Services;
 using System.Security.Claims;
 
 namespace SortaTask.Controllers
@@ -10,35 +9,25 @@ namespace SortaTask.Controllers
     [Authorize]
     public class SubjectController : Controller
     {
-        private readonly ApplicationDbContext _context;
+        private readonly ISubjectService _subjectService;
 
-        public SubjectController(ApplicationDbContext context)
+        public SubjectController(ISubjectService subjectService)
         {
-            _context = context;
+            _subjectService = subjectService;
         }
 
-        private async Task<User?> GetCurrentUserAsync()
+        private bool TryGetUserId(out int userId)
         {
             var idValue = User.FindFirstValue(ClaimTypes.NameIdentifier);
-            if (!int.TryParse(idValue, out var userId))
-            {
-                return null;
-            }
-
-            return await _context.Users.FirstOrDefaultAsync(user => user.Id == userId);
+            return int.TryParse(idValue, out userId);
         }
 
         public async Task<IActionResult> Index()
         {
-
-            var user = await GetCurrentUserAsync();
-
-            if (user == null)
-            {
+            if (!TryGetUserId(out var userId))
                 return RedirectToAction("Login", "Account");
-            }
 
-            var subjects = await _context.Subjects.Where(subject => subject.UserId == user.Id).OrderBy(subject => subject.Name).ToListAsync();
+            var subjects = await _subjectService.GetSubjectsForUserAsync(userId);
             return View(subjects);
         }
 
@@ -51,25 +40,14 @@ namespace SortaTask.Controllers
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> Create([Bind("Name,ColorTag")] Subject subject)
         {
-            var user = await GetCurrentUserAsync();
-
-            if (user == null)
-            {
+            if (!TryGetUserId(out var userId))
                 return RedirectToAction("Login", "Account");
-            }
 
             if (!ModelState.IsValid)
-            {
                 return View(subject);
-            }
 
-            subject.UserId = user.Id;
-
-            _context.Subjects.Add(subject);
-            await _context.SaveChangesAsync();
-
+            await _subjectService.CreateSubjectAsync(userId, subject);
             return RedirectToAction(nameof(Index));
         }
-
     }
 }
