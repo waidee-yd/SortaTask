@@ -19,7 +19,13 @@ namespace SortaTask.Controllers
 
         [AllowAnonymous]
         [HttpGet]
-        public IActionResult Login() => View();
+        public IActionResult Login()
+        {
+            if (User.Identity?.IsAuthenticated == true)
+                return RedirectToAction("Dashboard", "Home");
+
+            return View();
+        }
 
         [AllowAnonymous]
         [HttpPost]
@@ -77,7 +83,12 @@ namespace SortaTask.Controllers
             var identity = new ClaimsIdentity(claims, CookieAuthenticationDefaults.AuthenticationScheme);
             await HttpContext.SignInAsync(
                 CookieAuthenticationDefaults.AuthenticationScheme,
-                new ClaimsPrincipal(identity));
+                new ClaimsPrincipal(identity),
+                new AuthenticationProperties
+                {
+                    IsPersistent = true,
+                    ExpiresUtc = DateTimeOffset.UtcNow.AddDays(30)
+                });
 
             HttpContext.Session.SetString("Username", user.Username);
         }
