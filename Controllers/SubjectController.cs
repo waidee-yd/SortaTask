@@ -1,6 +1,7 @@
 ﻿using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
+using SortaTask.Data;
 using SortaTask.Models;
-using SortaTask.Services;
 using System.Security.Claims;
 
 namespace SortaTask.Controllers
@@ -11,21 +12,22 @@ namespace SortaTask.Controllers
 
         public SubjectController(ApplicationDbContext context)
         {
-            _subjectService = subjectService;
+            _context = context;
         }
 
-        private bool TryGetUserId(out int userId)
+        private async Task<User?> GetCurrentUserAsync()
         {
             var idValue = User.FindFirstValue(ClaimTypes.NameIdentifier);
-            return int.TryParse(idValue, out userId);
+            if (!int.TryParse(idValue, out var userId))
+                return null;
+
+            return await _context.Users.FirstOrDefaultAsync(user => user.Id == userId);
         }
 
         public async Task<IActionResult> Index()
         {
             var user = await GetCurrentUserAsync();
-
             if (user == null)
-            {
                 return RedirectToAction("Login", "Account");
 
             var subjects = await _context.Subjects
@@ -52,11 +54,12 @@ namespace SortaTask.Controllers
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> Create([Bind("Name,ColorTag")] Subject subject)
         {
-            if (!TryGetUserId(out var userId))
+            var user = await GetCurrentUserAsync();
+            if (user == null)
                 return RedirectToAction("Login", "Account");
 
-            // User navigation property is assigned server-side after validation
             ModelState.Remove(nameof(Subject.User));
+            ModelState.Remove(nameof(Subject.UserId));
 
             subject.Name = subject.Name?.Trim() ?? string.Empty;
             subject.ColorTag = string.IsNullOrWhiteSpace(subject.ColorTag)
@@ -66,21 +69,19 @@ namespace SortaTask.Controllers
             if (!string.IsNullOrEmpty(subject.Name))
             {
                 var duplicateExists = await _context.Subjects
-                    .AnyAsync(s => s.UserId == user.Id && s.Name.ToLower() == subject.Name.ToLower());
+                    .AnyAsync(existing => existing.UserId == user.Id
+                                       && existing.Name.ToLower() == subject.Name.ToLower());
 
                 if (duplicateExists)
-                {
                     ModelState.AddModelError(nameof(Subject.Name), "You already have a subject with this name.");
-                }
             }
-
-            subject.Name = trimmedName;
-            subject.ColorTag = trimmedColor;
 
             if (!ModelState.IsValid)
-            {
                 return View(subject);
-            }
+
+            subject.UserId = user.Id;
+            _context.Subjects.Add(subject);
+            await _context.SaveChangesAsync();
 
             return RedirectToAction(nameof(Index));
         }
