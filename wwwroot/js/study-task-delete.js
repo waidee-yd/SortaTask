@@ -5,19 +5,19 @@
 
     let pendingForm = null;
 
-    document.querySelectorAll("form[data-confirm-delete]").forEach(form => {
-        form.addEventListener("submit", event => {
-            if (form.dataset.confirmed === "true") {
-                delete form.dataset.confirmed;
-                return;
-            }
+    document.addEventListener("submit", event => {
+        const form = event.target;
+        if (!(form instanceof HTMLFormElement) || !form.matches("form[data-confirm-delete]")) return;
+        if (form.dataset.confirmed === "true") {
+            delete form.dataset.confirmed;
+            return;
+        }
 
-            event.preventDefault();
-            pendingForm = form;
-            message.textContent = `“${form.dataset.confirmDelete}” will be permanently removed.`;
-            dialog.showModal();
-        });
-    });
+        event.preventDefault();
+        pendingForm = form;
+        message.textContent = `“${form.dataset.confirmDelete}” will be permanently removed.`;
+        dialog.showModal();
+    }, true);
 
     dialog.addEventListener("close", () => {
         if (dialog.returnValue !== "confirm" || !pendingForm) {

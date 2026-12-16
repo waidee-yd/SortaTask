@@ -148,12 +148,7 @@
 <div class="task-wrap">
     <header class="desk-header">
         <a class="wordmark" asp-controller="Home" asp-action="Dashboard" aria-label="SortaTask dashboard">sorta<span>task</span><i>.</i></a>
-        <nav class="desk-nav" aria-label="Main navigation">
-            <a class="nav-link" asp-controller="Home" asp-action="Dashboard">Dashboard</a>
-            <a class="nav-link" asp-controller="Subject" asp-action="Index">Subjects</a>
-            <a class="nav-link is-current" asp-controller="StudyTask" asp-action="Index" aria-current="page">My Tasks</a>
-            <a class="nav-link" asp-controller="StudyNotes" asp-action="Index">My Notes</a>
-        </nav>
+        @await Html.PartialAsync("_WorkspaceNavigation", "Tasks")
         <a asp-action="Index" class="new-task-button">Back to tasks</a>
     </header>
 

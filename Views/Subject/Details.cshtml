@@ -16,12 +16,7 @@
 <div class="study-desk subject-workspace" style="--subject-color: @color">
     <header class="desk-header">
         <a class="wordmark" asp-controller="Home" asp-action="Dashboard" aria-label="SortaTask dashboard">sorta<span>task</span><i>.</i></a>
-        <nav class="desk-nav" aria-label="Main navigation">
-            <a class="nav-link" asp-controller="Home" asp-action="Dashboard">Dashboard</a>
-            <a class="nav-link is-current" asp-controller="Subject" asp-action="Index">Subjects</a>
-            <a class="nav-link" asp-controller="StudyTask" asp-action="Index">My Tasks</a>
-            <a class="nav-link" asp-controller="StudyNotes" asp-action="Index">My Notes</a>
-        </nav>
+        @await Html.PartialAsync("_WorkspaceNavigation", "Subjects")
         <a class="new-task-button" asp-controller="StudyTask" asp-action="Create"><span aria-hidden="true">+</span> New task</a>
     </header>
 
@@ -104,13 +99,13 @@
                         @foreach (var note in notes)
                         {
                             var preview = note.Contents.Length > 180 ? note.Contents.Substring(0, 180) + "…" : note.Contents;
-                            <article class="subject-note-item">
-                                <div>
-                                    <span class="subject-note-date">Updated @note.UpdatedAt.ToLocalTime().ToString("MMM d, yyyy")</span>
+                            <article class="subject-note-item" style="--note-color: @color">
+                                <div class="subject-note-content">
+                                    <span class="subject-note-date">UPDATED @note.UpdatedAt.ToLocalTime().ToString("MMM d, yyyy")</span>
                                     <h3>@note.Title</h3>
                                     <p>@preview</p>
                                 </div>
-                                <a class="action-link" asp-controller="StudyNotes" asp-action="Edit" asp-route-id="@note.StudyNoteId">Open</a>
+                                <a class="action-link" asp-controller="StudyNotes" asp-action="Edit" asp-route-id="@note.StudyNoteId">Edit <span aria-hidden="true">→</span></a>
                             </article>
                         }
                     </div>

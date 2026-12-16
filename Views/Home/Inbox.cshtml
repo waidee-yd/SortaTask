@@ -1,73 +1,137 @@
+@using SortaTask.Models
 @{
     ViewData["Title"] = "Inbox";
+    ViewData["BodyClass"] = "study-task-page";
     var tasks = ViewBag.InboxTasks as IEnumerable<StudyTask> ?? Enumerable.Empty<StudyTask>();
     var notes = ViewBag.InboxNotes as IEnumerable<StudyNote> ?? Enumerable.Empty<StudyNote>();
     var subjects = (ViewBag.Subjects as IEnumerable<Subject> ?? Enumerable.Empty<Subject>()).ToList();
 }
 
-<h2>Inbox</h2>
-<a asp-controller="Home" asp-action="Dashboard">Back to Dashboard</a>
-
-<h3>Uncategorized Tasks</h3>
-@if (!tasks.Any())
-{
-    <p>No tasks in Inbox.</p>
-}
-else
-{
-    <ul>
-        @foreach (var task in tasks)
-        {
-            <li>
-                <strong>@task.Title</strong>
-                @if (subjects.Any())
-                {
-                    <form asp-controller="Home" asp-action="AssignSubject" method="post" style="display:inline;">
-                        @Html.AntiForgeryToken()
-                        <input type="hidden" name="itemType" value="Task" />
-                        <input type="hidden" name="itemId" value="@task.StudyTaskId" />
-                        <select name="subjectId" required>
-                            @foreach (var subject in subjects)
-                            {
-                                <option value="@subject.SubjectId">@subject.Name</option>
-                            }
-                        </select>
-                        <button type="submit">Assign</button>
-                    </form>
-                }
-            </li>
-        }
-    </ul>
+@section Styles {
+    <link rel="stylesheet" href="~/css/study-task.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/study-task-index.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/inbox.css" asp-append-version="true" />
 }
 
-<h3>Uncategorized Notes</h3>
-@if (!notes.Any())
-{
-    <p>No notes in Inbox.</p>
-}
-else
-{
-    <ul>
-        @foreach (var note in notes)
-        {
-            <li>
-                <strong>@note.Title</strong>
-                @if (subjects.Any())
+<div class="study-desk inbox-desk">
+    <header class="desk-header">
+        <a class="wordmark" asp-controller="Home" asp-action="Dashboard" aria-label="SortaTask dashboard">sorta<span>task</span><i>.</i></a>
+        @await Html.PartialAsync("_WorkspaceNavigation", "Inbox")
+        <a class="new-task-button" asp-controller="StudyTask" asp-action="Create">Add a task</a>
+    </header>
+
+    <div class="quick-headtitle">
+        <div class="headtitle-left">
+            <h1>Inbox</h1>
+            <span class="inline-quip">A home for tasks and notes waiting for a subject.</span>
+        </div>
+        <p>Assign an item to a course notebook whenever you’re ready.</p>
+    </div>
+
+    <main class="inbox-grid">
+        <section class="directory-panel inbox-panel" aria-labelledby="inbox-tasks-heading">
+            <div class="directory-toolbar">
+                <div>
+                    <p class="inbox-panel-kicker">YOUR NEXT STEPS</p>
+                    <h2 class="directory-title" id="inbox-tasks-heading">Uncategorized tasks</h2>
+                </div>
+                <span class="inbox-count" id="inbox-tasks-count">@tasks.Count() task@(tasks.Count() == 1 ? "" : "s")</span>
+            </div>
+            <div class="inbox-list" id="inbox-tasks">
+                @if (!tasks.Any())
                 {
-                    <form asp-controller="Home" asp-action="AssignSubject" method="post" style="display:inline;">
-                        @Html.AntiForgeryToken()
-                        <input type="hidden" name="itemType" value="Note" />
-                        <input type="hidden" name="itemId" value="@note.StudyNoteId" />
-                        <select name="subjectId" required>
-                            @foreach (var subject in subjects)
-                            {
-                                <option value="@subject.SubjectId">@subject.Name</option>
-                            }
-                        </select>
-                        <button type="submit">Assign</button>
-                    </form>
+                    <div class="inbox-empty"><span aria-hidden="true">✓</span><strong>All caught up.</strong><p>Tasks without a subject will appear here.</p></div>
                 }
-            </li>
-        }
-    </ul>
-}
+                @foreach (var task in tasks)
+                {
+                    var priority = task.Priority.ToString().ToLowerInvariant();
+                    <article class="inbox-entry">
+                        <div class="inbox-entry-marker" aria-hidden="true"></div>
+                        <div class="inbox-entry-content">
+                            <div class="inbox-entry-title"><h3>@task.Title</h3><span class="inbox-priority priority-@priority">@task.Priority priority</span></div>
+                            @if (!string.IsNullOrWhiteSpace(task.Description))
+                            {
+                                <p class="inbox-entry-preview">@task.Description</p>
+                            }
+                            <div class="inbox-entry-meta">
+                                <span>Task</span>
+                                @if (task.DueDate.HasValue)
+                                {
+                                    <span>Due @task.DueDate.Value.ToLocalTime().ToString("MMM d")</span>
+                                }
+                            </div>
+                        </div>
+                        <div class="inbox-entry-actions">
+                            <a class="inbox-edit-link" asp-controller="StudyTask" asp-action="Edit" asp-route-id="@task.StudyTaskId">Edit</a>
+                            @if (subjects.Any())
+                            {
+                                <form asp-controller="Home" asp-action="AssignSubject" method="post" class="inbox-assign-form">
+                                    @Html.AntiForgeryToken()
+                                    <input type="hidden" name="itemType" value="Task" />
+                                    <input type="hidden" name="itemId" value="@task.StudyTaskId" />
+                                    <label class="visually-hidden" for="assign-task-@task.StudyTaskId">Assign @task.Title to a subject</label>
+                                    <select id="assign-task-@task.StudyTaskId" name="subjectId" required>
+                                        <option value="">Move to subject</option>
+                                        @foreach (var subject in subjects)
+                                        {
+                                            <option value="@subject.SubjectId">@subject.Name</option>
+                                        }
+                                    </select>
+                                    <button type="submit">Assign</button>
+                                </form>
+                            }
+                        </div>
+                    </article>
+                }
+            </div>
+        </section>
+
+        <section class="directory-panel inbox-panel" aria-labelledby="inbox-notes-heading">
+            <div class="directory-toolbar">
+                <div>
+                    <p class="inbox-panel-kicker">IDEAS TO FILE</p>
+                    <h2 class="directory-title" id="inbox-notes-heading">Uncategorized notes</h2>
+                </div>
+                <span class="inbox-count" id="inbox-notes-count">@notes.Count() note@(notes.Count() == 1 ? "" : "s")</span>
+            </div>
+            <div class="inbox-list" id="inbox-notes">
+                @if (!notes.Any())
+                {
+                    <div class="inbox-empty"><span aria-hidden="true">✎</span><strong>No loose notes.</strong><p>General notes waiting for a subject will appear here.</p></div>
+                }
+                @foreach (var note in notes)
+                {
+                    var preview = note.Contents.Length > 150 ? note.Contents.Substring(0, 150) + "…" : note.Contents;
+                    <article class="inbox-entry inbox-note-entry">
+                        <div class="inbox-entry-marker" aria-hidden="true"></div>
+                        <div class="inbox-entry-content">
+                            <div class="inbox-entry-title"><h3>@note.Title</h3></div>
+                            <p class="inbox-entry-preview">@preview</p>
+                            <div class="inbox-entry-meta"><span>Note</span><span>Updated @note.UpdatedAt.ToLocalTime().ToString("MMM d")</span></div>
+                        </div>
+                        <div class="inbox-entry-actions">
+                            <a class="inbox-edit-link" asp-controller="StudyNotes" asp-action="Edit" asp-route-id="@note.StudyNoteId">Edit</a>
+                            @if (subjects.Any())
+                            {
+                                <form asp-controller="Home" asp-action="AssignSubject" method="post" class="inbox-assign-form">
+                                    @Html.AntiForgeryToken()
+                                    <input type="hidden" name="itemType" value="Note" />
+                                    <input type="hidden" name="itemId" value="@note.StudyNoteId" />
+                                    <label class="visually-hidden" for="assign-note-@note.StudyNoteId">Assign @note.Title to a subject</label>
+                                    <select id="assign-note-@note.StudyNoteId" name="subjectId" required>
+                                        <option value="">Move to subject</option>
+                                        @foreach (var subject in subjects)
+                                        {
+                                            <option value="@subject.SubjectId">@subject.Name</option>
+                                        }
+                                    </select>
+                                    <button type="submit">Assign</button>
+                                </form>
+                            }
+                        </div>
+                    </article>
+                }
+            </div>
+        </section>
+    </main>
+</div>
