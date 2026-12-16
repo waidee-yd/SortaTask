@@ -1,7 +1,11 @@
 (() => {
     const dialog = document.getElementById("task-delete-dialog");
     const message = document.getElementById("task-delete-message");
-    if (!(dialog instanceof HTMLDialogElement) || !message) return;
+    const title = document.getElementById("task-delete-title");
+    const kind = document.getElementById("task-delete-kind");
+    const cancel = document.getElementById("task-delete-cancel");
+    const confirmButton = document.getElementById("task-delete-confirm");
+    if (!(dialog instanceof HTMLDialogElement) || !message || !title || !kind || !cancel || !confirmButton) return;
 
     let pendingForm = null;
 
@@ -15,7 +19,13 @@
 
         event.preventDefault();
         pendingForm = form;
-        message.textContent = `“${form.dataset.confirmDelete}” will be permanently removed.`;
+        const itemType = form.dataset.confirmType || "item";
+        const itemName = form.dataset.confirmDelete || "This item";
+        kind.textContent = itemType.toUpperCase() + " ACTION";
+        title.textContent = "Delete this " + itemType + "?";
+        message.textContent = `“${itemName}” will be permanently removed.`;
+        cancel.textContent = "Keep " + itemType;
+        confirmButton.textContent = "Delete " + itemType;
         dialog.showModal();
     }, true);
 

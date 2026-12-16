@@ -1,4 +1,4 @@
-const CACHE_NAME = "sortatask-shell-v3";
+const CACHE_NAME = "sortatask-shell-v9";
 const ACTIVE_CACHE = "sortatask-pages-active";
 const ACTIVE_KEY = new Request(new URL("/__sortatask_active_user__", self.location.origin));
 const APP_SHELL = [
@@ -84,7 +84,14 @@ async function cachedPage(request) {
     const url = new URL(request.url);
     url.search = "";
     url.hash = "";
-    return await cache.match(url.href) || await cache.match(new URL("/Home/Dashboard", self.location.origin).href);
+    const cached = await cache.match(url.href);
+    if (cached) return cached;
+    const editRoute = url.pathname.match(/^\/(StudyTask|StudyNotes|Subject)\/Edit\/\d+\/?$/i);
+    if (editRoute) {
+        const createPage = await cache.match(new URL("/" + editRoute[1] + "/Create", self.location.origin).href);
+        if (createPage) return createPage;
+    }
+    return await cache.match(new URL("/Home/Dashboard", self.location.origin).href);
 }
 
 self.addEventListener("fetch", event => {
@@ -96,6 +103,9 @@ self.addEventListener("fetch", event => {
         event.respondWith((async () => {
             try {
                 const response = await fetch(request);
+                if (response.status >= 500) {
+                    return await cachedPage(request) || response;
+                }
                 if (response.ok && !response.headers.get("X-Sortatask-User")) {
                     await clearPrivatePages();
                 } else {

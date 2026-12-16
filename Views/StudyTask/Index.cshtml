@@ -166,19 +166,6 @@
     </footer>
 </div>
 
-<dialog class="task-delete-dialog" id="task-delete-dialog" aria-labelledby="task-delete-title">
-    <form method="dialog">
-        <p class="eyebrow">TASK ACTION</p>
-        <h2 id="task-delete-title">Delete this task?</h2>
-        <p id="task-delete-message">This task will be permanently removed.</p>
-        <div class="task-delete-actions">
-            <button type="submit" value="cancel" class="delete-cancel">Keep task</button>
-            <button type="submit" value="confirm" class="delete-confirm">Delete task</button>
-        </div>
-    </form>
-</dialog>
-
 @section Scripts {
     <script src="~/js/study-task.js" asp-append-version="true"></script>
-    <script src="~/js/study-task-delete.js" asp-append-version="true"></script>
 }

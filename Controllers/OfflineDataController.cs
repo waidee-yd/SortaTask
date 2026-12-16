@@ -56,6 +56,18 @@ public class OfflineDataController : ControllerBase
                 results.Add(new SyncResult(change.LocalId, Conflict: "Subject no longer exists or is not accessible."));
                 continue;
             }
+            if (change.Deleted)
+            {
+                if (subject is not null)
+                {
+                    var hasTasks = await _context.StudyTasks.AnyAsync(item => item.UserId == userId && item.SubjectId == subject.SubjectId);
+                    var hasNotes = await _context.StudyNotes.AnyAsync(item => item.UserId == userId && item.SubjectId == subject.SubjectId);
+                    if (hasTasks || hasNotes) return BadRequest("Move or delete this subject's tasks and notes before deleting it.");
+                    _context.Subjects.Remove(subject);
+                }
+                results.Add(new SyncResult(change.LocalId, Deleted: true));
+                continue;
+            }
 
             var name = change.Name?.Trim();
             if (string.IsNullOrWhiteSpace(name) || name.Length > 100)
@@ -75,7 +87,7 @@ public class OfflineDataController : ControllerBase
         }
 
         await _context.SaveChangesAsync();
-        return Ok(new { results = results.Select(result => new { localId = result.LocalId, serverId = result.Subject?.SubjectId, conflict = result.Conflict }) });
+        return Ok(new { results = results.Select(result => new { localId = result.LocalId, serverId = result.Subject?.SubjectId, deleted = result.Deleted, conflict = result.Conflict }) });
     }
 
     [HttpPost("notes/sync")]
@@ -158,6 +170,7 @@ public class OfflineDataController : ControllerBase
 
     public sealed class SubjectChange : Change
     {
+        public bool Deleted { get; set; }
         public string? Name { get; set; }
         public string? ColorTag { get; set; }
     }

@@ -119,7 +119,7 @@
                                 <span class="note-date">@displayDate</span>
                                 <div class="note-actions">
                                     <a asp-action="Edit" asp-route-id="@note.StudyNoteId" class="action-link">Edit</a>
-                                    <form asp-action="Delete" asp-route-id="@note.StudyNoteId" method="post" onsubmit="return confirm('Delete this note?');">
+                                    <form asp-action="Delete" asp-route-id="@note.StudyNoteId" method="post" data-confirm-delete="@note.Title" data-confirm-type="note">
                                         @Html.AntiForgeryToken()
                                         <button type="submit" class="delete-button">Delete</button>
                                     </form>

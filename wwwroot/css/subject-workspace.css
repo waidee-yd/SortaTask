@@ -43,6 +43,14 @@ body.subject-workspace-page { background: #f7f8f3; color: #17241f; }
 .workspace-empty a { color: #315d49; font-size: 0.76rem; font-weight: 700; text-decoration: none; }
 .subject-workspace .complete-toggle:hover { border-color: var(--subject-color); }
 .subject-workspace .is-complete .complete-toggle { background: var(--subject-color); border-color: var(--subject-color); }
+.local-subject-actions,
+.subject-note-actions { align-items: center; display: flex; flex-wrap: wrap; gap: 0.5rem; }
+.local-subject-actions form,
+.subject-note-actions form { margin: 0; }
+.local-subject-actions .delete-button,
+.subject-note-actions .delete-button { background: #fff; border: 1px solid #e8c9c4; border-radius: 8px; color: #9c3d32; cursor: pointer; font-size: 0.72rem; font-weight: 700; padding: 0.45rem 0.6rem; }
+.local-subject-actions .delete-button:hover,
+.subject-note-actions .delete-button:hover { background: #fff5f3; }
 .subject-workspace a:focus-visible,
 .subject-workspace button:focus-visible { outline: 3px solid rgba(49, 93, 73, 0.3); outline-offset: 2px; }
 
