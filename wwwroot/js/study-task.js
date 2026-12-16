@@ -4,13 +4,11 @@
     const priorityFilter = document.getElementById("priority-filter");
     const statusFilter = document.getElementById("status-filter");
     const clearButton = document.getElementById("clear-filters");
-    const taskList = document.getElementById("task-list");
 
-    if (!searchInput || !subjectFilter || !priorityFilter || !statusFilter || !clearButton || !taskList) {
+    if (!searchInput || !subjectFilter || !priorityFilter || !statusFilter || !clearButton) {
         return;
     }
 
-    const tasks = Array.from(taskList.querySelectorAll(".task-item"));
     const resultCount = document.getElementById("task-result-count");
     const noResults = document.getElementById("no-results");
 
@@ -19,10 +17,11 @@
         const subject = subjectFilter.value;
         const priority = priorityFilter.value;
         const status = statusFilter.value;
+        const tasks = Array.from(document.getElementById("task-list")?.querySelectorAll(".task-item") || []);
         let visibleCount = 0;
 
         tasks.forEach((task) => {
-            const matches = (!query || task.dataset.search.toLocaleLowerCase().includes(query))
+            const matches = (!query || (task.dataset.search || "").toLocaleLowerCase().includes(query))
                 && (subject === "all" || task.dataset.subject === subject)
                 && (priority === "all" || task.dataset.priority === priority)
                 && (status === "all" || task.dataset.status === status);
@@ -33,8 +32,8 @@
             }
         });
 
-        resultCount.textContent = `${visibleCount} ${visibleCount === 1 ? "task" : "tasks"}`;
-        noResults.hidden = visibleCount > 0;
+        if (resultCount) resultCount.textContent = `${visibleCount} ${visibleCount === 1 ? "task" : "tasks"}`;
+        if (noResults) noResults.hidden = visibleCount > 0;
     };
 
     [searchInput, subjectFilter, priorityFilter, statusFilter].forEach((control) => {
@@ -50,6 +49,7 @@
         updateTasks();
         searchInput.focus();
     });
+    document.addEventListener("sortatask:workspace-updated", updateTasks);
 
     document.addEventListener("keydown", (event) => {
         const target = event.target;

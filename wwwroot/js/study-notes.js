@@ -7,10 +7,9 @@
     const resultCount = document.getElementById("note-result-count");
     const noResults = document.getElementById("note-no-results");
 
-    if (searchInput && notesList) {
-        const notes = Array.from(notesList.querySelectorAll(".note-paper-card"));
-
+    if (searchInput) {
         const updateNotes = () => {
+            const notes = Array.from(document.getElementById("notes-list")?.querySelectorAll(".note-paper-card") || []);
             const query = searchInput.value.trim().toLocaleLowerCase();
             const linkState = linkFilter ? linkFilter.value : "all";
             let visibleCount = 0;
@@ -41,6 +40,7 @@
                 searchInput.focus();
             });
         }
+        document.addEventListener("sortatask:workspace-updated", updateNotes);
 
         document.addEventListener("keydown", (event) => {
             const tag = document.activeElement?.tagName;
@@ -114,6 +114,20 @@
                 saveSubjectBtn.textContent = "Saving...";
 
                 try {
+                    if (!navigator.onLine && window.sortataskOffline?.createSubject) {
+                        const created = await window.sortataskOffline.createSubject(name, colorTag);
+                        const newOption = document.createElement("option");
+                        newOption.value = created.localId;
+                        newOption.textContent = created.name;
+                        const createNewOption = subjectSelect.querySelector('option[value="__new__"]');
+                        subjectSelect.insertBefore(newOption, createNewOption);
+                        subjectSelect.value = created.localId;
+                        previousValue = created.localId;
+                        if (newSubjectName) newSubjectName.value = "";
+                        if (inlineSubjectError) inlineSubjectError.textContent = "";
+                        subjectDrawer.hidden = true;
+                        return;
+                    }
                     const createUrl = subjectDrawer.dataset.createUrl || "/Subject/CreateInline";
                     const response = await fetch(createUrl, {
                         method: "POST",

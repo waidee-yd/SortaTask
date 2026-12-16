@@ -1,0 +1,15 @@
+@model string
+@{
+    var dashboardClass = Model == "Dashboard" ? "nav-link is-current" : "nav-link";
+    var subjectsClass = Model == "Subjects" ? "nav-link is-current" : "nav-link";
+    var tasksClass = Model == "Tasks" ? "nav-link is-current" : "nav-link";
+    var notesClass = Model == "Notes" ? "nav-link is-current" : "nav-link";
+    var inboxClass = Model == "Inbox" ? "nav-link is-current" : "nav-link";
+}
+<nav class="desk-nav" aria-label="Main navigation">
+    <a class="@dashboardClass" asp-controller="Home" asp-action="Dashboard" aria-current="@(Model == "Dashboard" ? "page" : null)">Dashboard</a>
+    <a class="@subjectsClass" asp-controller="Subject" asp-action="Index" aria-current="@(Model == "Subjects" ? "page" : null)">Subjects</a>
+    <a class="@tasksClass" asp-controller="StudyTask" asp-action="Index" aria-current="@(Model == "Tasks" ? "page" : null)">My Tasks</a>
+    <a class="@notesClass" asp-controller="StudyNotes" asp-action="Index" aria-current="@(Model == "Notes" ? "page" : null)">My Notes</a>
+    <a class="@inboxClass" asp-controller="Home" asp-action="Inbox" aria-current="@(Model == "Inbox" ? "page" : null)">Inbox</a>
+</nav>

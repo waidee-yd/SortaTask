@@ -13,12 +13,7 @@
 <div class="dashboard-desk">
     <header class="desk-header">
         <a class="wordmark" asp-controller="Home" asp-action="Dashboard" aria-label="SortaTask dashboard">sorta<span>task</span><i>.</i></a>
-        <nav class="desk-nav" aria-label="Main navigation">
-            <a class="nav-link is-current" asp-controller="Home" asp-action="Dashboard" aria-current="page">Dashboard</a>
-            <a class="nav-link" asp-controller="Subject" asp-action="Index">Subjects</a>
-            <a class="nav-link" asp-controller="StudyTask" asp-action="Index">My Tasks</a>
-            <a class="nav-link" asp-controller="StudyNotes" asp-action="Index">My Notes</a>
-        </nav>
+        @await Html.PartialAsync("_WorkspaceNavigation", "Dashboard")
         <form asp-controller="Account" asp-action="Logout" method="post">
             @Html.AntiForgeryToken()
             <button type="submit" class="logout-button">Log out</button>
@@ -129,7 +124,7 @@
 
         <footer class="dashboard-footer">
             <span>SortaTask <span aria-hidden="true">/</span> Keep showing up.</span>
-            <a href="/offline.html">Open offline workspace</a>
+            <a asp-controller="Home" asp-action="Inbox">Open Inbox <span aria-hidden="true">→</span></a>
         </footer>
     </main>
 </div>

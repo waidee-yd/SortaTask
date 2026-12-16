@@ -1,0 +1,45 @@
+.inbox-desk .quick-headtitle > p { color: #718078; font-size: 0.82rem; max-width: 24rem; }
+.inbox-grid { align-items: start; display: grid; gap: 1.15rem; grid-template-columns: repeat(2, minmax(0, 1fr)); padding-bottom: 2rem; }
+.inbox-panel { min-width: 0; }
+.inbox-panel .directory-toolbar { align-items: center; }
+.inbox-panel-kicker { color: #849087; font-size: 0.62rem; font-weight: 800; letter-spacing: 0.12em; margin: 0 0 0.35rem; }
+.inbox-count { background: #edf2f8; border-radius: 999px; color: #52657e; font-size: 0.67rem; font-weight: 700; padding: 0.35rem 0.6rem; white-space: nowrap; }
+.inbox-list { padding: 0 1.25rem 0.7rem; }
+.inbox-entry { align-items: center; border-bottom: 1px solid #edf0f3; display: flex; gap: 0.8rem; min-width: 0; padding: 1rem 0; }
+.inbox-entry:last-child { border-bottom: 0; }
+.inbox-entry-marker { background: #567aa8; border-radius: 50%; flex: 0 0 0.5rem; height: 0.5rem; margin-top: 0.1rem; }
+.inbox-note-entry .inbox-entry-marker { background: #7d74b5; border-radius: 3px; height: 0.6rem; }
+.inbox-entry-content { flex: 1; min-width: 0; }
+.inbox-entry-title { align-items: flex-start; display: flex; flex-wrap: wrap; gap: 0.4rem 0.6rem; justify-content: space-between; }
+.inbox-entry-title h3 { color: #17243a; font-size: 0.88rem; font-weight: 720; margin: 0; overflow-wrap: anywhere; }
+.inbox-entry-preview { color: #718078; font-size: 0.76rem; line-height: 1.5; margin: 0.35rem 0 0; overflow-wrap: anywhere; }
+.inbox-entry-meta { color: #8a939d; display: flex; flex-wrap: wrap; font-size: 0.65rem; gap: 0.4rem 0.8rem; margin-top: 0.55rem; }
+.inbox-priority { border-radius: 999px; font-size: 0.62rem; font-weight: 700; padding: 0.2rem 0.45rem; white-space: nowrap; }
+.priority-high { background: #fff0ed; color: #b94b3a; }
+.priority-medium { background: #fff7e6; color: #a36a12; }
+.priority-low { background: #edf5ef; color: #477a55; }
+.inbox-entry-actions { align-items: flex-end; display: flex; flex: 0 0 auto; flex-direction: column; gap: 0.5rem; }
+.inbox-edit-link { color: #315d89; font-size: 0.72rem; font-weight: 750; text-decoration: none; }
+.inbox-edit-link:hover { color: #193e68; text-decoration: underline; }
+.inbox-assign-form { align-items: center; display: flex; gap: 0.35rem; opacity: 1; }
+.inbox-assign-form select { background: #fff; border: 1px solid #d5deea; border-radius: 7px; color: #17243a; font: inherit; font-size: 0.7rem; max-width: 10rem; padding: 0.42rem 0.5rem; }
+.inbox-assign-form button { background: #244e7a; border: 0; border-radius: 7px; color: #fff; cursor: pointer; font-size: 0.68rem; font-weight: 700; padding: 0.45rem 0.6rem; }
+.inbox-assign-form button:hover { background: #18395c; }
+.inbox-empty { align-items: center; color: #738078; display: flex; flex-direction: column; padding: 2.2rem 1rem; text-align: center; }
+.inbox-empty > span { align-items: center; background: #edf4ef; border-radius: 50%; color: #3e7652; display: flex; font-size: 1rem; height: 2.2rem; justify-content: center; margin-bottom: 0.65rem; width: 2.2rem; }
+.inbox-empty strong { color: #27382f; font-size: 0.83rem; }
+.inbox-empty p { color: #849087; font-size: 0.74rem; margin: 0.3rem 0 0; }
+.inbox-desk a:focus-visible,
+.inbox-desk button:focus-visible,
+.inbox-desk select:focus-visible { outline: 3px solid rgba(49, 93, 137, 0.28); outline-offset: 2px; }
+
+@media (max-width: 760px) {
+    .inbox-grid { grid-template-columns: 1fr; }
+    .inbox-desk .quick-headtitle { align-items: flex-start; flex-direction: column; gap: 0.35rem; }
+}
+
+@media (max-width: 520px) {
+    .inbox-entry { align-items: flex-start; flex-wrap: wrap; }
+    .inbox-entry-actions { align-items: flex-start; flex-direction: row; flex-wrap: wrap; margin-left: 1.3rem; width: calc(100% - 1.3rem); }
+    .inbox-assign-form { flex-wrap: wrap; }
+}

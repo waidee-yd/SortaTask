@@ -52,18 +52,17 @@ namespace SortaTask
 
             app.UseSession();
             app.UseAuthentication();
-            app.UseAuthorization();
             app.Use(async (context, next) =>
             {
-                if (context.Request.Path.Equals("/offline.html", StringComparison.OrdinalIgnoreCase)
-                    && context.User.Identity?.IsAuthenticated != true)
+                var userId = context.User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value;
+                if (!string.IsNullOrEmpty(userId))
                 {
-                    await context.ChallengeAsync(CookieAuthenticationDefaults.AuthenticationScheme);
-                    return;
+                    context.Response.Headers["X-Sortatask-User"] = userId;
                 }
 
                 await next();
             });
+            app.UseAuthorization();
 
             app.MapStaticAssets();
             app.MapControllerRoute(

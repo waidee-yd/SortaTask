@@ -5,11 +5,10 @@
     const resultCount = document.getElementById("subject-result-count");
     const noResults = document.getElementById("subject-no-results");
 
-    if (!searchInput || !subjectGrid) return;
-
-    const tiles = Array.from(subjectGrid.querySelectorAll(".notebook-card"));
+    if (!searchInput) return;
 
     const updateSubjects = () => {
+        const tiles = Array.from(document.getElementById("subject-grid")?.querySelectorAll(".notebook-card") || []);
         const query = searchInput.value.trim().toLocaleLowerCase();
         let visibleCount = 0;
 
@@ -25,6 +24,7 @@
     };
 
     searchInput.addEventListener("input", updateSubjects);
+    document.addEventListener("sortatask:workspace-updated", updateSubjects);
 
     if (clearButton) {
         clearButton.addEventListener("click", () => {

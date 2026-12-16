@@ -8,9 +8,11 @@
 const logoutForm = document.querySelector('form[action*="Account/Logout"], form[action*="Account%2FLogout"]');
 if (logoutForm) {
     logoutForm.addEventListener("submit", event => {
-        const activeUserId = localStorage.getItem("sortatask-offline-user");
+        const activeUserId = localStorage.getItem("sortatask-offline-user")
+            || document.getElementById("offline-user")?.dataset.userId;
         if (!activeUserId || !window.indexedDB) {
             localStorage.removeItem("sortatask-offline-user");
+            navigator.serviceWorker?.controller?.postMessage({ type: "CLEAR_USER_PAGES" });
             return;
         }
 
@@ -25,6 +27,8 @@ if (logoutForm) {
         const continueLogout = () => {
             if (submitted) return;
             submitted = true;
+            navigator.serviceWorker?.controller?.postMessage({ type: "CLEAR_USER_PAGES", userId: activeUserId });
+            localStorage.removeItem("sortatask-offline-prefetch-v3-" + activeUserId);
             localStorage.removeItem("sortatask-offline-user");
             logoutForm.submit();
         };
