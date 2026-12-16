@@ -114,7 +114,7 @@
                 saveSubjectBtn.textContent = "Saving...";
 
                 try {
-                    if (!navigator.onLine && window.sortataskOffline?.createSubject) {
+                    if (window.sortataskOffline?.createSubject) {
                         const created = await window.sortataskOffline.createSubject(name, colorTag);
                         const newOption = document.createElement("option");
                         newOption.value = created.localId;

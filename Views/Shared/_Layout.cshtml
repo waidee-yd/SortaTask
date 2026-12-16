@@ -53,6 +53,17 @@
     <form id="antiforgery-token-form" hidden>
         @Html.AntiForgeryToken()
     </form>
+    <dialog class="task-delete-dialog" id="task-delete-dialog" aria-labelledby="task-delete-title">
+        <form method="dialog">
+            <p class="eyebrow" id="task-delete-kind">ITEM ACTION</p>
+            <h2 id="task-delete-title">Delete this item?</h2>
+            <p id="task-delete-message">This item will be permanently removed.</p>
+            <div class="task-delete-actions">
+                <button type="submit" value="cancel" class="delete-cancel" id="task-delete-cancel">Keep item</button>
+                <button type="submit" value="confirm" class="delete-confirm" id="task-delete-confirm">Delete item</button>
+            </div>
+        </form>
+    </dialog>
 
     <footer class="border-top footer text-muted">
         <div class="container">
@@ -63,6 +74,7 @@
     <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
     <script src="~/js/site.js" asp-append-version="true"></script>
     <script src="~/js/workspace-offline.js" asp-append-version="true"></script>
+    <script src="~/js/study-task-delete.js" asp-append-version="true"></script>
     @await RenderSectionAsync("Scripts", required: false)
 </body>
 </html>

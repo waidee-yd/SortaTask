@@ -11,6 +11,7 @@
     const databaseName = databasePrefix + userId;
     let database;
     let syncing = false;
+    let syncRequested = false;
 
     const setStatus = message => { if (status) status.textContent = message; };
     const createId = () => crypto.randomUUID();
@@ -162,7 +163,11 @@
     }
 
     async function sync() {
-        if (syncing || !navigator.onLine || !database) {
+        if (syncing) {
+            syncRequested = true;
+            return;
+        }
+        if (!navigator.onLine || !database) {
             if (!navigator.onLine && database) await updateOfflineStatus();
             return;
         }
@@ -195,6 +200,12 @@
                     subjectId: serverSubjectId(item.subjectLocalId) || item.subjectId
                 }), "notes");
             }
+            const pendingSubjectDeletes = await all("subjects").then(items => items.filter(item => item.dirty && item.deleted));
+            if (pendingSubjectDeletes.length) {
+                await postChanges("/api/offline/subjects/sync", pendingSubjectDeletes, item => ({
+                    localId: item.localId, serverId: item.serverId, deleted: true
+                }), "subjects");
+            }
             await refreshFromServer();
             await renderPage();
             const pending = (await records()).tasks.concat((await all("notes")), (await all("subjects"))).filter(item => item.dirty).length;
@@ -204,6 +215,10 @@
             setStatus(error.message + " Local changes are still saved on this device.");
         } finally {
             syncing = false;
+            if (syncRequested) {
+                syncRequested = false;
+                if (navigator.onLine) void sync();
+            }
         }
     }
 
@@ -299,7 +314,7 @@
         const priority = (task.priority || "Medium").toLowerCase();
         const card = node("article", undefined, "task-item" + (task.isComplete ? " is-complete" : ""));
         card.dataset.search = [task.title, task.description, subjectName].join(" ");
-        card.dataset.subject = subject?.serverId || "inbox";
+        card.dataset.subject = subject ? String(subject.serverId || subject.localId) : "inbox";
         card.dataset.priority = priority;
         card.dataset.status = task.isComplete ? "complete" : "active";
         const toggle = form("/StudyTask/ToggleComplete/" + (task.serverId || 0), "complete-form");
@@ -370,10 +385,11 @@
             localIdInput.name = "localId";
             localIdInput.value = note.localId;
             deleteForm.append(localIdInput);
+            deleteForm.dataset.confirmDelete = note.title;
+            deleteForm.dataset.confirmType = "note";
             const deleteButton = node("button", "Delete", "delete-button");
             deleteButton.type = "submit";
             deleteForm.append(deleteButton);
-            deleteForm.onsubmit = () => confirm("Delete this note?");
             actions.append(deleteForm);
         }
         bottom.append(actions);
@@ -397,14 +413,21 @@
         const edit = node("a", "Edit", "nb-btn");
         edit.href = routeFor("subjects", subject);
         actions.append(edit);
-        if (subject.serverId) {
-            const deleteForm = form("/Subject/Delete/" + subject.serverId);
-            const deleteButton = node("button", "Delete", "nb-btn nb-btn-del");
-            deleteButton.type = "submit";
-            deleteForm.append(deleteButton);
-            deleteForm.onsubmit = () => confirm("Delete '" + subject.name.replace(/'/g, "\\'") + "'?");
-            actions.append(deleteForm);
-        }
+        const deleteForm = form("/Subject/Delete/" + (subject.serverId || 0));
+        const localIdInput = document.createElement("input");
+        localIdInput.type = "hidden";
+        localIdInput.name = "localId";
+        localIdInput.value = subject.localId;
+        deleteForm.append(localIdInput);
+        deleteForm.dataset.confirmDelete = subject.name;
+        deleteForm.dataset.confirmType = "subject";
+        const deleteButton = node("button", "Delete", "nb-btn nb-btn-del");
+        deleteButton.type = "submit";
+        deleteForm.append(deleteButton);
+        actions.append(deleteForm);
+        const open = node("a", "Open workspace", "nb-btn");
+        open.href = subject.serverId ? "/Subject/Details/" + subject.serverId : "/Subject/Index?localId=" + encodeURIComponent(subject.localId);
+        actions.prepend(open);
         metadata.append(actions);
         bottom.append(metadata);
         card.append(top, ribbon, bottom);
@@ -424,6 +447,15 @@
         panel.querySelector(".empty-state")?.remove();
         list.replaceChildren();
         const active = tasks.filter(item => !item.deleted);
+        const subjectFilter = document.getElementById("subject-filter");
+        if (subjectFilter) {
+            const selectedSubject = subjectFilter.value;
+            subjectFilter.replaceChildren(new Option("All subjects", "all"), new Option("Inbox", "inbox"));
+            for (const subject of subjects.filter(item => !item.deleted)) {
+                subjectFilter.append(new Option(subject.name, String(subject.serverId || subject.localId)));
+            }
+            subjectFilter.value = [...subjectFilter.options].some(option => option.value === selectedSubject) ? selectedSubject : "all";
+        }
         for (const task of active) list.append(makeTaskCard(task, subjects));
         if (!active.length) list.append(node("p", "No tasks saved yet."));
         const count = document.getElementById("task-result-count");
@@ -457,7 +489,7 @@
 
     function renderSubjectIndex(subjects) {
         if (!/^\/Subject(?:\/Index)?\/?$/i.test(location.pathname)) return;
-        const panel = document.querySelector(".subject-page .directory-panel");
+        const panel = document.querySelector(".subject-desk .directory-panel");
         if (!panel) return;
         let list = panel.querySelector("#subject-grid");
         if (!list) {
@@ -472,7 +504,166 @@
         if (!active.length) list.append(node("p", "No subjects saved yet."));
         const count = document.getElementById("subject-result-count");
         if (count) count.textContent = String(active.length);
+        const localId = currentUrl().searchParams.get("localId");
+        const localSubject = active.find(subject => subject.localId === localId);
+        if (localSubject) renderLocalSubjectWorkspace(localSubject, panel);
     }
+
+    function renderLocalSubjectWorkspace(subject, panel) {
+        document.body.classList.remove("subject-page");
+        document.body.classList.add("subject-workspace-page", "study-task-page");
+        const oldDesk = document.querySelector(".subject-desk");
+        if (!oldDesk) return;
+
+        const workspace = node("div", undefined, "study-desk subject-workspace local-subject-workspace");
+        workspace.style.setProperty("--subject-color", subject.colorTag || "#315d49");
+        const header = node("header", undefined, "desk-header");
+        const wordmark = node("a", undefined, "wordmark");
+        wordmark.href = "/Home/Dashboard";
+        wordmark.setAttribute("aria-label", "SortaTask dashboard");
+        wordmark.append(document.createTextNode("sorta"), node("span", "task"), node("i", "."));
+        const nav = node("nav", undefined, "desk-nav");
+        nav.setAttribute("aria-label", "Main navigation");
+        for (const [label, href] of [["Dashboard", "/Home/Dashboard"], ["Subjects", "/Subject/Index"], ["My Tasks", "/StudyTask/Index"], ["My Notes", "/StudyNotes/Index"], ["Inbox", "/Home/Inbox"]]) {
+            const link = node("a", label, "nav-link" + (label === "Subjects" ? " is-current" : ""));
+            link.href = href;
+            if (label === "Subjects") link.setAttribute("aria-current", "page");
+            nav.append(link);
+        }
+        const headerTask = node("a", "New task", "new-task-button");
+        headerTask.href = "/StudyTask/Create?subjectLocalId=" + encodeURIComponent(subject.localId);
+        header.append(wordmark, nav, headerTask);
+        const main = node("main");
+        workspace.append(header, main);
+
+        const data = localSubjectData;
+        const tasks = data.tasks.filter(item => !item.deleted && item.subjectLocalId === subject.localId);
+        const notes = data.notes.filter(item => !item.deleted && item.subjectLocalId === subject.localId);
+        const intro = node("section", undefined, "subject-workspace-intro");
+        const introCopy = node("div");
+        const back = node("a", "← Dashboard", "back-link");
+        back.href = "/Home/Dashboard";
+        introCopy.append(back, node("p", "SUBJECT WORKSPACE", "eyebrow"), node("h1", subject.name), node("p", "Your tasks and notes for this subject, together.", "intro-copy"));
+        const introActions = node("div", undefined, "local-subject-actions");
+        const deleteSubject = form("/Subject/Delete/" + (subject.serverId || 0));
+        const subjectId = document.createElement("input");
+        subjectId.type = "hidden";
+        subjectId.name = "localId";
+        subjectId.value = subject.localId;
+        deleteSubject.append(subjectId);
+        deleteSubject.dataset.confirmDelete = subject.name;
+        deleteSubject.dataset.confirmType = "subject";
+        const deleteButton = node("button", "Delete subject", "delete-button");
+        deleteButton.type = "submit";
+        deleteSubject.append(deleteButton);
+        const newNote = node("a", "+ New note", "new-note-button");
+        newNote.href = "/StudyNotes/Create?subjectLocalId=" + encodeURIComponent(subject.localId);
+        introActions.append(newNote, deleteSubject);
+        intro.append(introCopy, introActions);
+        main.append(intro);
+
+        const stats = node("section", undefined, "overview-grid subject-workspace-stats");
+        const inProgress = tasks.filter(task => !task.isComplete).length;
+        for (const [label, value, note, total] of [["ALL TASKS", tasks.length, "in this subject", true], ["IN PROGRESS", inProgress, "ready for your focus", false], ["STUDY NOTES", notes.length, "saved for this subject", false]]) {
+            const card = node("div", undefined, "overview-card" + (total ? " overview-total" : ""));
+            card.append(node("span", label, "overview-label"), node("strong", String(value)), node("span", note, "overview-note"));
+            stats.append(card);
+        }
+        main.append(stats);
+
+        const columns = node("div", undefined, "subject-workspace-columns");
+        const taskSection = node("section", undefined, "task-panel workspace-list-panel");
+        taskSection.setAttribute("aria-labelledby", "subject-tasks-title");
+        const taskHeading = node("div", undefined, "panel-heading");
+        const taskTitle = node("div");
+        taskTitle.append(node("p", "YOUR PLAN", "eyebrow panel-eyebrow"), node("h2", "Tasks"));
+        taskHeading.append(taskTitle, node("span", tasks.length + " total", "result-count"));
+        taskSection.append(taskHeading);
+        if (tasks.length) {
+            const taskList = node("div", undefined, "subject-task-list");
+            for (const task of tasks) {
+                const row = node("article", undefined, "subject-task-item" + (task.isComplete ? " is-complete" : ""));
+                const toggle = form("/StudyTask/ToggleComplete/" + (task.serverId || 0), "complete-form");
+                const taskId = document.createElement("input");
+                taskId.type = "hidden";
+                taskId.name = "localId";
+                taskId.value = task.localId;
+                toggle.append(taskId);
+                const toggleButton = node("button", undefined, "complete-toggle");
+                toggleButton.type = "submit";
+                toggleButton.setAttribute("aria-label", task.isComplete ? "Mark " + task.title + " in progress" : "Mark " + task.title + " complete");
+                toggleButton.append(node("span", "✓"));
+                toggle.append(toggleButton);
+                const content = node("div", undefined, "subject-task-content");
+                content.append(node("h3", task.title));
+                if (task.description) content.append(node("p", task.description));
+                content.append(node("span", (task.isComplete ? "Completed" : "In progress") + " · " + (task.priority || "Medium") + " priority", "subject-task-meta"));
+                const edit = node("a", "Edit", "action-link");
+                edit.href = routeFor("tasks", task);
+                row.append(toggle, content, edit);
+                taskList.append(row);
+            }
+            taskSection.append(taskList);
+        } else {
+            const empty = node("div", undefined, "workspace-empty");
+            empty.append(node("p", "No tasks for this subject yet."));
+            const addTask = node("a", "Add a task →");
+            addTask.href = "/StudyTask/Create?subjectLocalId=" + encodeURIComponent(subject.localId);
+            empty.append(addTask);
+            taskSection.append(empty);
+        }
+        columns.append(taskSection);
+
+        const noteSection = node("section", undefined, "task-panel workspace-list-panel");
+        noteSection.setAttribute("aria-labelledby", "subject-notes-title");
+        const noteHeading = node("div", undefined, "panel-heading");
+        const noteTitle = node("div");
+        noteTitle.append(node("p", "YOUR REFERENCE", "eyebrow panel-eyebrow"), node("h2", "Notes"));
+        noteHeading.append(noteTitle, node("span", notes.length + " total", "result-count"));
+        noteSection.append(noteHeading);
+        if (notes.length) {
+            const noteList = node("div", undefined, "subject-note-list");
+            for (const note of notes) {
+                const row = node("article", undefined, "subject-note-item");
+                row.style.setProperty("--note-color", subject.colorTag || "#315d49");
+                const content = node("div", undefined, "subject-note-content");
+                content.append(node("span", "UPDATED " + (note.updatedAt ? new Date(note.updatedAt).toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" }) : "Saved offline"), "subject-note-date"));
+                content.append(node("h3", note.title));
+                const snippet = note.contents || "";
+                content.append(node("p", snippet.length > 180 ? snippet.slice(0, 180) + "…" : snippet));
+                const actions = node("div", undefined, "subject-note-actions");
+                const edit = node("a", "Edit →", "action-link");
+                edit.href = routeFor("notes", note);
+                const deleteNote = form("/StudyNotes/Delete/" + (note.serverId || 0));
+                const noteId = document.createElement("input");
+                noteId.type = "hidden";
+                noteId.name = "localId";
+                noteId.value = note.localId;
+                deleteNote.append(noteId);
+                deleteNote.dataset.confirmDelete = note.title;
+                deleteNote.dataset.confirmType = "note";
+                const deleteNoteButton = node("button", "Delete", "delete-button");
+                deleteNoteButton.type = "submit";
+                deleteNote.append(deleteNoteButton);
+                actions.append(edit, deleteNote);
+                row.append(content, actions);
+                noteList.append(row);
+            }
+            noteSection.append(noteList);
+        } else {
+            const empty = node("div", undefined, "workspace-empty");
+            empty.append(node("p", "No notes for this subject yet."));
+            const addNote = node("a", "Add a note →");
+            addNote.href = "/StudyNotes/Create?subjectLocalId=" + encodeURIComponent(subject.localId);
+            empty.append(addNote);
+            noteSection.append(empty);
+        }
+        columns.append(noteSection);
+        main.append(columns);
+        oldDesk.replaceWith(workspace);
+    }
+
+    let localSubjectData = { tasks: [], notes: [], subjects: [] };
 
     function renderDashboard(data) {
         if (!/^\/Home\/Dashboard\/?$/i.test(location.pathname)) return;
@@ -498,7 +689,7 @@
         grid.replaceChildren();
         subjects.forEach((subject, index) => {
             const tile = node("a", undefined, "subject-tile");
-            tile.href = subject.serverId ? "/Subject/Details/" + subject.serverId : "/Subject/Index";
+            tile.href = subject.serverId ? "/Subject/Details/" + subject.serverId : "/Subject/Index?localId=" + encodeURIComponent(subject.localId);
             tile.style.setProperty("--subject-color", subject.colorTag || "#315d49");
             tile.append(node("span", "● SUBJECT", "subject-tile-top"), node("strong", subject.name));
             const subjectTasks = tasks.filter(item => item.subjectLocalId === subject.localId).length;
@@ -509,7 +700,7 @@
         });
         if (!subjects.length) grid.append(node("p", "No subjects saved yet."));
         const subjectSelect = desk.querySelector('form.quick-add-form select[name="subjectId"]');
-        if (subjectSelect && !navigator.onLine) populateSubjectSelect(subjectSelect, subjects);
+        if (subjectSelect) populateSubjectSelect(subjectSelect, subjects);
     }
 
     function renderInbox(data) {
@@ -581,6 +772,7 @@
 
     function populateSubjectSelect(select, subjects) {
         const selected = select.value;
+        const selectedSubject = subjects.find(item => item.localId === selected || String(item.serverId) === selected);
         const hasCreate = [...select.options].some(option => option.value === "__new__");
         const blank = new Option("Inbox · No subject", "");
         select.replaceChildren(blank);
@@ -588,7 +780,7 @@
             select.append(new Option(subject.name, String(subject.serverId || subject.localId)));
         }
         if (hasCreate) select.append(new Option("+ Create a new subject...", "__new__"));
-        select.value = selected;
+        select.value = selectedSubject ? String(selectedSubject.serverId || selectedSubject.localId) : selected;
     }
 
     async function populateEditor(data) {
@@ -600,8 +792,10 @@
         const serverId = Number(match[2]) || 0;
         const editor = document.querySelector("form");
         if (!editor) return;
-        if (!navigator.onLine || localId) {
-            editor.querySelectorAll('select[name="SubjectId"]').forEach(select => populateSubjectSelect(select, data.subjects));
+        editor.querySelectorAll('select[name="SubjectId"]').forEach(select => populateSubjectSelect(select, data.subjects));
+        const linkedSubjectId = currentUrl().searchParams.get("subjectLocalId");
+        if (!localId && linkedSubjectId) {
+            editor.querySelectorAll('select[name="SubjectId"]').forEach(select => { select.value = linkedSubjectId; });
         }
         let record = localId ? [...data.tasks, ...data.notes, ...data.subjects].find(item => item.localId === localId) : null;
         if (!record && serverId) record = data[store].find(item => item.serverId === serverId);
@@ -676,7 +870,7 @@
         }
         if (taskList) {
             taskList.replaceChildren();
-            for (const task of tasks) taskList.append(makeTaskCard(task, data.subjects, false));
+            for (const task of tasks) taskList.append(makeTaskCard(task, data.subjects));
             if (!tasks.length) taskList.append(node("p", "No tasks for this subject yet."));
         }
         const noteSection = page.querySelector('[aria-labelledby="subject-notes-title"]');
@@ -706,6 +900,7 @@
 
     async function renderPage() {
         const data = await records();
+        localSubjectData = data;
         renderDashboard(data);
         renderTaskIndex(data.tasks, data.subjects);
         renderNoteIndex(data.notes, data.subjects);
@@ -729,7 +924,8 @@
             const subject = { localId: createId(), serverId: null, dirty: true, deleted: false, name: cleanName, colorTag };
             await save("subjects", subject);
             await renderPage();
-            setStatus("Subject saved offline. It will sync when you reconnect.");
+            setStatus("Subject saved on this device. It will sync when you reconnect.");
+            if (navigator.onLine) void sync();
             return subject;
         }
     };
@@ -759,7 +955,11 @@
             } else {
                 await save("tasks", { localId: createId(), serverId: null, dirty: true, deleted: false, title, description: "", dueDate: null, priority: "Medium", subjectLocalId: subjectId, subjectId: null, isComplete: false, isInbox: !subjectId, createdAt: new Date().toISOString() });
             }
-            location.assign("/Home/Dashboard");
+            const titleInput = document.querySelector('.quick-add-form input[name="title"]');
+            if (titleInput) titleInput.value = "";
+            await renderPage();
+            setStatus("Saved on this device. It will sync when you reconnect.");
+            if (navigator.onLine) void sync();
             return;
         }
         if (/\/Home\/AssignSubject$/i.test(path)) {
@@ -780,7 +980,8 @@
             item.dirty = true;
             await save(store, item);
             await renderPage();
-            setStatus("Saved offline. This assignment will sync when you reconnect.");
+            setStatus("Saved on this device. This assignment will sync when you reconnect.");
+            if (navigator.onLine) void sync();
             return;
         }
         const toggle = path.match(/\/StudyTask\/ToggleComplete\/(\d+)/i);
@@ -793,7 +994,8 @@
                 item.dirty = true;
                 await save("tasks", item);
                 await renderPage();
-                setStatus("Saved offline. This change will sync when you reconnect.");
+                setStatus("Saved on this device. This change will sync when you reconnect.");
+                if (navigator.onLine) void sync();
             }
             return;
         }
@@ -805,7 +1007,7 @@
             const id = Number((taskDelete || noteDelete)[1]);
             const localId = String(data.get("localId") || "");
             const item = snapshot[store].find(value => value.localId === localId || value.serverId === id);
-            if (item && confirm("Delete this " + (store === "tasks" ? "task" : "note") + "?")) {
+            if (item) {
                 if (item.serverId) {
                     item.deleted = true;
                     item.dirty = true;
@@ -814,70 +1016,94 @@
                     await remove(store, item.localId);
                 }
                 await renderPage();
-                setStatus("Deleted offline. This change will sync when you reconnect.");
+                setStatus("Deleted on this device. This change will sync when you reconnect.");
+                if (navigator.onLine) void sync();
             }
             return;
         }
-        if (/\/Subject\/Delete\//i.test(path)) {
+        const subjectDelete = path.match(/\/Subject\/Delete\/(\d+)/i);
+        if (subjectDelete) {
             event.preventDefault();
-            setStatus("Subject deletion needs a connection. Your subject is unchanged.");
+            const localId = String(data.get("localId") || "");
+            const subject = snapshot.subjects.find(item => item.localId === localId || item.serverId === Number(subjectDelete[1]));
+            if (!subject) return;
+            const currentSubjectId = Number(currentUrl().pathname.match(/\/Subject\/Details\/(\d+)/i)?.[1]) || 0;
+            const wasViewingSubject = currentUrl().searchParams.get("localId") === subject.localId || currentSubjectId === subject.serverId;
+            for (const store of ["tasks", "notes"]) {
+                for (const item of snapshot[store].filter(value => value.subjectLocalId === subject.localId)) {
+                    item.subjectLocalId = null;
+                    item.subjectId = null;
+                    item.isInbox = store === "tasks";
+                    item.dirty = true;
+                    await save(store, item);
+                }
+            }
+            if (subject.serverId) {
+                subject.deleted = true;
+                subject.dirty = true;
+                await save("subjects", subject);
+            } else {
+                await remove("subjects", subject.localId);
+            }
+            await renderPage();
+            setStatus("Subject deleted on this device. The change will sync when you reconnect.");
+            if (navigator.onLine) void sync();
+            if (wasViewingSubject) location.assign("/Subject/Index");
             return;
         }
 
         const routeLocalId = action.searchParams.get("localId");
         const localId = routeLocalId || String(data.get("localId") || "");
-        if (!navigator.onLine || routeLocalId) {
-            const match = path.match(/^\/(StudyTask|StudyNotes|Subject)\/(Create|Edit)(?:\/(\d+))?$/i);
-            if (!match) return;
-            event.preventDefault();
-            const store = { StudyTask: "tasks", StudyNotes: "notes", Subject: "subjects" }[match[1]];
-            const serverId = Number(match[3]) || 0;
-            let record = localId
-                ? snapshot[store].find(item => item.localId === localId)
-                : snapshot[store].find(item => item.serverId === serverId);
-            const isNew = match[2] === "Create" && !localId && !serverId;
-            if (!record && !isNew) {
-                setStatus("This item is not available for offline editing. Reconnect and try again.");
-                return;
-            }
-            if (!record) record = { localId: createId(), serverId: null, dirty: true, deleted: false };
-            const get = name => String(data.get(name) || "");
-            if (get("SubjectId") === "__new__") {
-                setStatus("Create the subject first, then link it to this item.");
-                return;
-            }
-            if (store === "tasks") {
-                record.title = get("Title").trim();
-                record.description = get("Description");
-                const dueDate = get("DueDate");
-                record.dueDate = dueDate ? new Date(dueDate).toISOString() : null;
-                record.priority = get("Priority") || "Medium";
-                record.subjectLocalId = subjectLocalId(get("SubjectId"), snapshot.subjects);
-                record.subjectId = null;
-                record.isComplete = record.isComplete || false;
-                record.isInbox = !record.subjectLocalId;
-            } else if (store === "notes") {
-                record.title = get("Title").trim();
-                record.contents = get("Contents");
-                record.subjectLocalId = subjectLocalId(get("SubjectId"), snapshot.subjects);
-                record.subjectId = null;
-                record.createdAt = record.createdAt || new Date().toISOString();
-                record.updatedAt = new Date().toISOString();
-            } else {
-                record.name = get("Name").trim();
-                record.colorTag = get("ColorTag") || "#1e563a";
-            }
-            if (!record.title && store !== "subjects" || !record.name && store === "subjects") {
-                setStatus("Add a title before saving.");
-                return;
-            }
-            record.dirty = true;
-            record.deleted = false;
-            await save(store, record);
-            const paths = { tasks: "/StudyTask/Index", notes: "/StudyNotes/Index", subjects: "/Subject/Index" };
-            setStatus(isNew ? "Saved on this device." : "Changes saved on this device.");
-            location.assign(paths[store]);
+        const match = path.match(/^\/(StudyTask|StudyNotes|Subject)\/(Create|Edit)(?:\/(\d+))?$/i);
+        if (!match) return;
+        event.preventDefault();
+        const store = { StudyTask: "tasks", StudyNotes: "notes", Subject: "subjects" }[match[1]];
+        const serverId = Number(match[3]) || 0;
+        let record = localId
+            ? snapshot[store].find(item => item.localId === localId)
+            : snapshot[store].find(item => item.serverId === serverId);
+        const isNew = match[2] === "Create" && !localId && !serverId;
+        if (!record && !isNew) {
+            setStatus("This item is not available for offline editing. Reconnect and try again.");
+            return;
         }
+        if (!record) record = { localId: createId(), serverId: null, dirty: true, deleted: false };
+        const get = name => String(data.get(name) || "");
+        if (get("SubjectId") === "__new__") {
+            setStatus("Create the subject first, then link it to this item.");
+            return;
+        }
+        if (store === "tasks") {
+            record.title = get("Title").trim();
+            record.description = get("Description");
+            const dueDate = get("DueDate");
+            record.dueDate = dueDate ? new Date(dueDate).toISOString() : null;
+            record.priority = get("Priority") || "Medium";
+            record.subjectLocalId = subjectLocalId(get("SubjectId"), snapshot.subjects);
+            record.subjectId = null;
+            record.isComplete = record.isComplete || false;
+            record.isInbox = !record.subjectLocalId;
+        } else if (store === "notes") {
+            record.title = get("Title").trim();
+            record.contents = get("Contents");
+            record.subjectLocalId = subjectLocalId(get("SubjectId"), snapshot.subjects);
+            record.subjectId = null;
+            record.createdAt = record.createdAt || new Date().toISOString();
+            record.updatedAt = new Date().toISOString();
+        } else {
+            record.name = get("Name").trim();
+            record.colorTag = get("ColorTag") || "#1e563a";
+        }
+        if (!record.title && store !== "subjects" || !record.name && store === "subjects") {
+            setStatus("Add a title before saving.");
+            return;
+        }
+        record.dirty = true;
+        record.deleted = false;
+        await save(store, record);
+        const paths = { tasks: "/StudyTask/Index", notes: "/StudyNotes/Index", subjects: "/Subject/Index" };
+        setStatus(isNew ? "Saved on this device." : "Changes saved on this device.");
+        location.assign(paths[store]);
     }
 
     function shouldHandleOffline(formElement) {
@@ -894,8 +1120,11 @@
     async function initialize() {
         document.addEventListener("submit", event => {
             if (!(event.target instanceof HTMLFormElement)) return;
-            if (navigator.onLine && !new URL(event.target.action || location.href, location.href).searchParams.has("localId")) return;
-            if (!shouldHandleOffline(event.target)) return;
+            const target = event.target;
+            if (target.matches("form[data-confirm-delete]") && target.dataset.confirmed !== "true") return;
+            const action = new URL(target.action || location.href, location.href);
+            const path = action.pathname.replace(/\/$/, "");
+            if (!shouldHandleOffline(target)) return;
             event.preventDefault();
             event.stopPropagation();
             handleOfflineSubmit(event).catch(error => {
@@ -909,8 +1138,12 @@
         localStorage.setItem(userKey, userId);
         database = await databasePromise;
         await renderPage();
-        if (navigator.onLine) void sync();
-        else await updateOfflineStatus();
+        if (navigator.onLine) {
+            void prefetchMainPages();
+            void sync();
+        } else {
+            await updateOfflineStatus();
+        }
     }
 
     initialize().catch(error => {

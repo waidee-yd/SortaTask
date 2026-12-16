@@ -28,7 +28,13 @@
                 <h1>@Model.Subject.Name</h1>
                 <p class="intro-copy">Your tasks and notes for this subject, together.</p>
             </div>
-            <a class="new-note-button" asp-controller="StudyNotes" asp-action="Create">+ New note</a>
+            <div class="local-subject-actions">
+                <a class="new-note-button" asp-controller="StudyNotes" asp-action="Create">+ New note</a>
+                <form asp-controller="Subject" asp-action="Delete" asp-route-id="@Model.Subject.SubjectId" method="post" data-confirm-delete="@Model.Subject.Name" data-confirm-type="subject">
+                    @Html.AntiForgeryToken()
+                    <button type="submit" class="delete-button">Delete subject</button>
+                </form>
+            </div>
         </section>
 
         <section class="overview-grid subject-workspace-stats" aria-label="Subject overview">
@@ -105,7 +111,13 @@
                                     <h3>@note.Title</h3>
                                     <p>@preview</p>
                                 </div>
-                                <a class="action-link" asp-controller="StudyNotes" asp-action="Edit" asp-route-id="@note.StudyNoteId">Edit <span aria-hidden="true">→</span></a>
+                                <div class="subject-note-actions">
+                                    <a class="action-link" asp-controller="StudyNotes" asp-action="Edit" asp-route-id="@note.StudyNoteId">Edit <span aria-hidden="true">→</span></a>
+                                    <form asp-controller="StudyNotes" asp-action="Delete" asp-route-id="@note.StudyNoteId" method="post" data-confirm-delete="@note.Title" data-confirm-type="note">
+                                        @Html.AntiForgeryToken()
+                                        <button type="submit" class="delete-button">Delete</button>
+                                    </form>
+                                </div>
                             </article>
                         }
                     </div>

@@ -12,6 +12,8 @@
 
 @section Styles {
     <link rel="stylesheet" href="~/css/subject.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/study-task.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/subject-workspace.css" asp-append-version="true" />
 }
 
 <div class="subject-desk">
@@ -83,8 +85,6 @@
                             ? trimmedColor
                             : fallbackColors[i % fallbackColors.Length];
                         var indexLabel = (i + 1).ToString("D2");
-                        var safeConfirmText = $"Delete '{(item.Name ?? "this subject").Replace("\\", "\\\\").Replace("'", "\\'")}'?";
-
                         <article class="notebook-card"
                                  style="--cover-color: @coverColor;"
                                  data-search="@item.Name @item.SubjectId">
@@ -102,7 +102,7 @@
                                     <span>Course #@(i + 1)</span>
                                     <div class="notebook-actions">
                                         <a asp-action="Edit" asp-route-id="@item.SubjectId" class="nb-btn">Edit</a>
-                                        <form asp-action="Delete" asp-route-id="@item.SubjectId" method="post" onsubmit="return confirm('@safeConfirmText');">
+                                        <form asp-action="Delete" asp-route-id="@item.SubjectId" method="post" data-confirm-delete="@item.Name" data-confirm-type="subject">
                                             @Html.AntiForgeryToken()
                                             <button type="submit" class="nb-btn nb-btn-del">Delete</button>
                                         </form>

@@ -57,6 +57,17 @@ body {
   margin-right: 0.55rem;
 }
 
+.task-delete-dialog { border: 1px solid #d5deea; border-radius: 14px; box-shadow: 0 24px 70px rgba(4, 14, 28, 0.28); color: #17243a; max-width: min(420px, calc(100vw - 2rem)); padding: 1.5rem; width: 100%; }
+.task-delete-dialog::backdrop { background: rgba(8, 20, 36, 0.55); backdrop-filter: blur(3px); }
+.task-delete-dialog .eyebrow { color: #5b86b7; font-size: 0.61rem; margin: 0 0 0.45rem; }
+.task-delete-dialog h2 { font-size: 1.2rem; font-weight: 760; letter-spacing: -0.035em; margin: 0; }
+.task-delete-dialog p:not(.eyebrow) { color: #63748b; font-size: 0.84rem; margin: 0.55rem 0 1.2rem; overflow-wrap: anywhere; }
+.task-delete-actions { display: flex; gap: 0.55rem; justify-content: flex-end; }
+.task-delete-actions button { border-radius: 7px; cursor: pointer; font: inherit; font-size: 0.8rem; font-weight: 700; padding: 0.6rem 0.85rem; }
+.delete-cancel { background: #fff; border: 1px solid #d5deea; color: #53677f; }
+.delete-confirm { background: #a6444d; border: 1px solid #a6444d; color: #fff; }
+.delete-confirm:hover { background: #87363d; }
+
 @media (max-width: 480px) {
   .offline-sync-status {
     bottom: 0.65rem;
