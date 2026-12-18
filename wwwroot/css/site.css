@@ -40,11 +40,11 @@ body {
   font-size: 0.75rem;
   line-height: 1.35;
   margin: 0;
-  max-width: min(440px, calc(100vw - 2rem));
-  padding: 0.58rem 0.9rem 0.58rem 0.75rem;
+  max-width: min(360px, calc(100vw - 2rem));
+  padding: 0.5rem 0.75rem 0.5rem 0.65rem;
   position: fixed;
   right: 1rem;
-  width: auto;
+  width: fit-content;
   z-index: 1040;
 }
 
@@ -71,10 +71,10 @@ body {
 @media (max-width: 480px) {
   .offline-sync-status {
     bottom: 0.65rem;
-    left: 0.65rem;
-    max-width: none;
+    left: auto;
+    max-width: calc(100vw - 1.3rem);
     right: 0.65rem;
-    width: auto;
+    width: fit-content;
   }
 }
 
