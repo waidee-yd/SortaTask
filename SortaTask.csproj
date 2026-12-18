@@ -22,4 +22,11 @@
     <Folder Include="wwwroot\Views\Subject\" />
   </ItemGroup>
 
+    <ItemGroup>
+  <Compile Remove="SortaTask.Tests\**" />
+  <EmbeddedResource Remove="SortaTask.Tests\**" />
+  <None Remove="SortaTask.Tests\**" />
+</ItemGroup>
+
+
 </Project>
